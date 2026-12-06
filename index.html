@@ -372,6 +372,7 @@ $('#ask').onclick = async () => {
   finally { b.disabled = false; b.textContent = 'Ask'; }
 };
 function showAnswer(r) {
+  r = { ...r, clauses: (r.clauses || []).map(c => (String(c).match(/\d+/) || [''])[0]).filter(Boolean) };
   $('#answer').innerHTML = esc(r.answer) + (r.covered ? `<br><span class="cov">${esc(r.covered)}</span>` : '') + (r.clauses?.length ? ` <span class="cov">clauses ${r.clauses.map(esc).join(', ')}</span>` : ''); $('#answer').className = 'answer show';
   document.querySelectorAll('.clause').forEach(el => el.classList.toggle('hit', (r.clauses || []).includes(el.dataset.c)));
 }
