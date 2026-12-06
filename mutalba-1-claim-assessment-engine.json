@@ -1,0 +1,378 @@
+{
+ "name": "Mutalba 1 · Claim Assessment Engine",
+ "nodes": [
+  {
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "policy_no"
+      },
+      {
+       "name": "incident_date"
+      },
+      {
+       "name": "location"
+      },
+      {
+       "name": "description"
+      },
+      {
+       "name": "photos_json"
+      },
+      {
+       "name": "source"
+      }
+     ]
+    }
+   },
+   "id": "f6bf46b5-932d-4abd-a5b4-20c07ec347e8",
+   "name": "Claim Input",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Policies",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "39c06acf-8b09-4444-8e45-e1efbb3c2323",
+   "name": "Read Policies",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Claims",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "b9e58d74-ba98-42a5-9898-364842ea4aa2",
+   "name": "Read Claims",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Garages",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "53c8b87c-25e4-495a-8e7f-f6801bb81aa7",
+   "name": "Read Garages",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "ce89f67b-06dd-4b98-8bcc-6b619f54006b",
+   "name": "Read Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    880,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : d; };\n\n// Policy checks first, with no AI: does the policy exist, was it active that day, and does this cover type pay for the insured car's own damage?\nconst i = $('Claim Input').first().json;\nconst pol = $('Read Policies').all().map(x => x.json).find(p => String(p.policy_no).trim().toUpperCase() === String(i.policy_no || '').trim().toUpperCase());\nlet photos = []; try { photos = JSON.parse(i.photos_json || '[]'); } catch (e) { photos = []; }\nphotos = photos.filter(p => p && p.data).slice(0, 3);\nif (!pol) return [{ json: { ok: false, error: 'No policy with that number.' } }];\nconst now = $now.setZone('Africa/Cairo');\nconst inc = DateTime.fromISO(String(i.incident_date || ''), { zone: 'Africa/Cairo' });\nif (!inc.isValid || inc > now.plus({ hours: 1 })) return [{ json: { ok: false, error: 'Please give the date of the incident (not in the future).' } }];\nconst desc = String(i.description || '').trim();\nif (desc.length < 15) return [{ json: { ok: false, error: 'Please describe what happened in a sentence or two.' } }];\nif (!photos.length) return [{ json: { ok: false, error: 'Please attach at least one photo of the damage.' } }];\nconst start = DateTime.fromISO(String(pol.start)), end = DateTime.fromISO(String(pol.end));\nconst active = start.isValid && end.isValid && inc >= start.startOf('day') && inc <= end.endOf('day') && pol.status === 'active';\nconst own = pol.cover === 'comprehensive';\nconst lateDays = Math.max(0, Math.floor(now.diff(inc, 'days').days));\nconst notes = [];\nif (!active) notes.push(`The policy was not active on ${inc.toFormat('yyyy-MM-dd')} (cover ${pol.start} to ${pol.end}).`);\nif (!own) notes.push('This is a third-party policy: it pays for damage you caused to others (clause 2), not for your own car (clause 3).');\nif (lateDays > 7) notes.push(`Reported ${lateDays} days after the incident (clause 7 asks for 7 days).`);\nconst prices = (() => { try { return JSON.parse(S.prices); } catch (e) { return {}; } })();\nconst prompt = `You are a motor claims assessor in Egypt. The policyholder's ${pol.vehicle} (${pol.year}) was damaged. Their account: «${desc.slice(0, 700)}». Location: ${String(i.location || '').slice(0, 120)}. Date: ${inc.toFormat('yyyy-MM-dd')}.\nLook at the ${photos.length} photo(s). List only damage you can actually see. Use these part names where possible: ${Object.keys(prices).join(', ')}.\nJudge honestly whether the visible damage fits the account (location on the car, direction of impact, severity), whether the photos look like real photos of a real car taken recently (not screenshots, drawings, stock or reused images), and whether it looks like a total loss.\nReturn only JSON: {\"vehicle_visible\":true,\"same_vehicle_all_photos\":true,\"parts\":[{\"part\":\"\",\"damage\":\"minor|moderate|severe\",\"action\":\"repair|replace\"}],\"consistent_with_story\":\"yes|partly|no\",\"consistency_note\":\"one sentence\",\"photo_quality\":\"good|poor\",\"authenticity\":\"looks genuine|doubtful|not a real photo\",\"authenticity_note\":\"\",\"total_loss_risk\":\"low|medium|high\",\"notes\":\"one sentence for the adjuster\"}`;\nconst parts = photos.map(p => ({ inline_data: { mime_type: String(p.mime || 'image/jpeg'), data: String(p.data).replace(/^data:[^,]+,/, '') } }));\nreturn [{ json: { ok: true, pol, inc: inc.toFormat('yyyy-MM-dd'), lateDays, active, own, notes, desc, nPhotos: photos.length,\n  hash: photos.map(p => String(p.data).slice(1000, 1064)).join('|'),\n  body: { contents: [{ role: 'user', parts: [...parts, { text: prompt }] }], generationConfig: { temperature: 0.1, responseMimeType: 'application/json' } } } }];"
+   },
+   "id": "b1b68a4a-3a70-4893-85f2-b18f6efe0597",
+   "name": "Check Cover",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "8155dde3-af7c-47f1-bf89-a96d14321c95",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "c30f6dd0-f294-4697-ba9f-e103dcfd100f",
+   "name": "Claim Valid?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1320,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googlePalmApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {
+     "timeout": 120000
+    }
+   },
+   "id": "3834b900-daaf-41f7-a27a-26a09e475942",
+   "name": "AI Assess Damage",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1540,
+    -60
+   ],
+   "credentials": {
+    "googlePalmApi": {
+     "name": "Google Gemini(PaLM) Api account"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 4000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : d; };\n\n// Prices the visible damage, applies the deductible and limits, and scores fraud signals. The score routes the claim; it never refuses one by itself.\nconst c = $('Check Cover').first().json, pol = c.pol, i = $('Claim Input').first().json;\nlet a = null; try { a = JSON.parse(($json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('')); } catch (e) { a = null; }\nconst aiOk = !!a; if (!a) a = { vehicle_visible: true, parts: [], consistent_with_story: 'partly', photo_quality: 'poor', authenticity: 'doubtful', total_loss_risk: 'low', notes: 'The AI could not assess the photos; an adjuster must look.' };\nconst prices = (() => { try { return JSON.parse(S.prices); } catch (e) { return {}; } })();\nconst cls = { economy: 0, mid: 1, premium: 2 }[pol.class] ?? 1;\nconst garages = $('Read Garages').all().map(x => x.json).filter(g => g.garage_id && String(g.classes).includes(pol.class)).sort((x, y) => num(y.rating) - num(x.rating));\nconst garage = garages[0] || {}, rate = num(garage.rate_h, 350);\nconst lines = (Array.isArray(a.parts) ? a.parts : []).slice(0, 10).map(p => {\n  const key = Object.keys(prices).find(k => String(p.part || '').toLowerCase().includes(k)) || null;\n  const sev = ['minor', 'moderate', 'severe'].includes(p.damage) ? p.damage : 'moderate';\n  const replace = p.action === 'replace' || sev === 'severe';\n  const partCost = replace && key ? prices[key][cls] : 0;\n  const hours = replace ? 3 : sev === 'minor' ? 2 : 5;\n  const paint = /glass|windshield|light|mirror|radiator|rim/.test(key || p.part) ? 0 : [1200, 1800, 3500][cls];\n  return { part: key || String(p.part || 'other').slice(0, 40), damage: sev, action: replace ? 'replace' : 'repair', parts_egp: partCost, labour_egp: Math.round(hours * rate), paint_egp: paint, total: partCost + Math.round(hours * rate) + paint };\n});\nconst gross = lines.reduce((s, l) => s + l.total, 0);\nconst glassOnly = lines.length > 0 && lines.every(l => /windshield/.test(l.part));\nconst ded = glassOnly ? 0 : num(pol.deductible);\nconst totalLoss = c.own && num(pol.sum_insured) && gross > 0.75 * num(pol.sum_insured);\nconst payable = !c.active || !c.own ? 0 : Math.max(0, Math.min(num(pol.sum_insured), gross) - ded);\n// fraud signals (classic red flags)\nconst now = $now.setZone('Africa/Cairo');\nconst hist = $('Read Claims').all().map(x => x.json).filter(x => x.claim_id && x.policy_no === pol.policy_no && x.source !== 'website');\nconst recent = hist.filter(x => DateTime.fromISO(String(x.incident_date)) > now.minus({ months: 12 })).length;\nconst daysIn = Math.floor(DateTime.fromISO(c.inc).diff(DateTime.fromISO(String(pol.start)), 'days').days);\nconst dupe = c.hash && $('Read Claims').all().some(x => x.json.photo_hash && x.json.photo_hash === c.hash);\nconst flags = [];\nif (daysIn >= 0 && daysIn < 30) flags.push([25, `Incident ${daysIn} days after the policy started`]);\nif (recent >= 2) flags.push([20, `${recent} earlier claims in the last 12 months`]);\nif (c.lateDays > 7) flags.push([10, `Reported ${c.lateDays} days late`]);\nif (a.consistent_with_story === 'no') flags.push([30, 'Damage does not match the account: ' + String(a.consistency_note || '').slice(0, 120)]);\nelse if (a.consistent_with_story === 'partly') flags.push([12, 'Damage only partly matches the account']);\nif (a.authenticity === 'not a real photo') flags.push([40, 'Photo does not look like a real photo: ' + String(a.authenticity_note || '').slice(0, 120)]);\nelse if (a.authenticity === 'doubtful') flags.push([20, 'Photo authenticity doubtful: ' + String(a.authenticity_note || '').slice(0, 120)]);\nif (a.same_vehicle_all_photos === false) flags.push([25, 'Photos may show different vehicles']);\nif (dupe) flags.push([40, 'Same photo already used in another claim']);\nif (c.own && num(pol.sum_insured) && gross > 0.5 * num(pol.sum_insured)) flags.push([10, 'Estimate above half the sum insured']);\nif (a.vehicle_visible === false) flags.push([30, 'No vehicle visible in the photos']);\nconst score = Math.min(100, flags.reduce((s, f) => s + f[0], 0));\nconst covered = c.active && c.own;\nconst route = !covered ? 'decline_review' : score >= num(S.fraud_review_score, 40) ? 'investigate' : totalLoss ? 'adjuster' : payable <= num(S.fast_track_limit, 15000) && aiOk && lines.length && score < 15 && c.lateDays <= 7 ? 'fast_track' : 'adjuster';   // fast track only when nothing looks unusual\nconst plain = { fast_track: 'Approved on the fast track', adjuster: 'With an adjuster for review', investigate: 'Needs a closer look by the claims team', decline_review: 'Not covered as filed: an adjuster will confirm' }[route];\nreturn [{ json: { ok: true, policy_no: pol.policy_no, holder: pol.holder, email: pol.email, vehicle: pol.vehicle + ' ' + pol.year, cover: pol.cover, covered, cover_notes: c.notes,\n  incident_date: c.inc, late_days: c.lateDays, damage: lines, gross, deductible: ded, payable, total_loss: totalLoss, garage: garage.name || '', garage_id: garage.garage_id || '',\n  consistency: a.consistent_with_story, consistency_note: String(a.consistency_note || '').slice(0, 300), photo_quality: a.photo_quality, authenticity: a.authenticity,\n  ai_notes: String(a.notes || '').slice(0, 300), fraud_score: score, fraud_flags: flags.map(f => f[1]), route, route_text: plain, photo_hash: c.hash, ai_ok: aiOk } }];"
+   },
+   "id": "2675411e-aee4-4778-954f-abde16ebff57",
+   "name": "Estimate & Fraud Signals",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1760,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: { ok: false, error: $json.error } }];"
+   },
+   "id": "f85d85d0-1487-4615-8480-e886c480b3d1",
+   "name": "Claim Problem",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    120
+   ]
+  }
+ ],
+ "connections": {
+  "Claim Input": {
+   "main": [
+    [
+     {
+      "node": "Read Policies",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Policies": {
+   "main": [
+    [
+     {
+      "node": "Read Claims",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Claims": {
+   "main": [
+    [
+     {
+      "node": "Read Garages",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Garages": {
+   "main": [
+    [
+     {
+      "node": "Read Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Settings": {
+   "main": [
+    [
+     {
+      "node": "Check Cover",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Check Cover": {
+   "main": [
+    [
+     {
+      "node": "Claim Valid?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Claim Valid?": {
+   "main": [
+    [
+     {
+      "node": "AI Assess Damage",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Claim Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AI Assess Damage": {
+   "main": [
+    [
+     {
+      "node": "Estimate & Fraud Signals",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {}
+}

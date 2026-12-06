@@ -1,0 +1,178 @@
+{
+ "name": "Mutalba 0 · One-time setup",
+ "nodes": [
+  {
+   "parameters": {},
+   "id": "4cb2a0a5-7f97-4be4-bdd4-afeecfcded1c",
+   "name": "Run Setup",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/profile",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "gmailOAuth2",
+    "options": {}
+   },
+   "id": "74913302-05d8-4012-9450-105c4584735d",
+   "name": "Get Gmail Address",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    220,
+    0
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://sheets.googleapis.com/v4/spreadsheets",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googleSheetsOAuth2Api",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{\"properties\": {\"title\": \"Mutalba \\u00b7 Motor Claims Desk\", \"timeZone\": \"Africa/Cairo\"}, \"sheets\": [{\"properties\": {\"title\": \"Policies\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Claims\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Events\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Garages\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Settings\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Errors\", \"gridProperties\": {\"frozenRowCount\": 1}}}]}",
+    "options": {}
+   },
+   "id": "acbbdee8-7d89-466f-a182-ac940f58f323",
+   "name": "Create Spreadsheet",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// Header rows for every tab plus the starting data.\nconst TABS = {\"Policies\": [\"policy_no\", \"holder\", \"email\", \"cover\", \"vehicle\", \"year\", \"class\", \"plate\", \"sum_insured\", \"deductible\", \"premium\", \"start\", \"end\", \"status\"], \"Claims\": [\"claim_id\", \"created_at\", \"source\", \"policy_no\", \"holder\", \"email\", \"phone\", \"incident_date\", \"location\", \"description\", \"photos\", \"cover_ok\", \"cover_note\", \"damage\", \"consistency\", \"photo_quality\", \"estimate\", \"payable\", \"fraud_score\", \"fraud_flags\", \"route\", \"status\", \"garage\", \"adjuster\", \"token\", \"decided_at\", \"decision_note\", \"track_token\", \"photo_hash\"], \"Events\": [\"time\", \"claim_id\", \"event\", \"detail\"], \"Garages\": [\"garage_id\", \"name\", \"area\", \"rate_h\", \"classes\", \"rating\"], \"Settings\": [\"key\", \"value\"], \"Errors\": [\"time\", \"workflow\", \"node\", \"message\"]};\nconst email = $('Get Gmail Address').first().json.emailAddress || 'omnya22@outlook.com';\nconst now = $now.setZone('Africa/Cairo');\nconst rnd = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');\n\nconst P = [[\"NS-MTR-24-0101\", \"Ahmed Samir (sample)\", \"comprehensive\", \"Hyundai Elantra\", 2021, \"mid\", \"ق ر ص 4821\", 780000, 2000, 21500, -420, 310], [\"NS-MTR-24-0102\", \"Mona Fathy (sample)\", \"comprehensive\", \"Kia Picanto\", 2020, \"economy\", \"م ن ع 1290\", 420000, 1500, 12800, -200, 530], [\"NS-MTR-25-0103\", \"Karim Adel (sample)\", \"comprehensive\", \"Toyota Corolla\", 2023, \"mid\", \"ط ب س 7719\", 1150000, 2500, 30900, -18, 712], [\"NS-MTR-24-0104\", \"Nour Hassan (sample)\", \"third_party\", \"Nissan Sunny\", 2016, \"economy\", \"ل ج ع 3306\", 0, 0, 2400, -150, 580], [\"NS-MTR-25-0105\", \"Youssef Ali (sample)\", \"comprehensive\", \"Mercedes C180\", 2022, \"premium\", \"ب ه ر 9900\", 2600000, 5000, 68500, -95, 635], [\"NS-MTR-23-0106\", \"Salma Ibrahim (sample)\", \"comprehensive\", \"Chevrolet Optra\", 2019, \"economy\", \"ع ف ق 2457\", 390000, 1500, 11200, -400, -35], [\"NS-MTR-DEMO-C\", \"Website demo (comprehensive)\", \"comprehensive\", \"Hyundai Tucson\", 2022, \"mid\", \"DEMO\", 1250000, 2000, 33600, -500, 3000], [\"NS-MTR-DEMO-T\", \"Website demo (third party)\", \"third_party\", \"Renault Logan\", 2018, \"economy\", \"DEMO\", 0, 0, 2300, -500, 3000]];\nconst d = n => now.plus({ days: n }).toFormat('yyyy-MM-dd');\nconst policies = P.map(p => [p[0], p[1], p[0].includes('DEMO') ? '' : email, p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], d(p[10]), d(p[11]), 'active']);\n// A short claims history so the fraud signals have something to look at.\nconst past = [['CL-HIST-01', d(-120), 'NS-MTR-24-0102', 'Rear-ended at a traffic light on Salah Salem.', 6800], ['CL-HIST-02', d(-60), 'NS-MTR-24-0102', 'Side mirror broken in a parking lot.', 2100],\n              ['CL-HIST-03', d(-200), 'NS-MTR-24-0101', 'Hail dents on the roof and hood.', 9400]];\nconst claims = past.map(c => [c[0], c[1] + ' 10:00', 'history', c[2], '', '', '', c[1], 'Cairo', c[3], 0, 'yes', '', '', '', '', c[4], c[4], 10, '', 'fast_track', 'paid', '', '', '', c[1] + ' 12:00', 'Paid', rnd(10), '']);\nconst rows = {\n  Policies: policies, Claims: claims, Garages: [[\"G-01\", \"Nasr City Auto Body (sample)\", \"Nasr City\", 320, \"economy, mid\", 4.6], [\"G-02\", \"Sheikh Zayed Motors (sample)\", \"Sheikh Zayed\", 420, \"mid, premium\", 4.8], [\"G-03\", \"Heliopolis Paint & Body (sample)\", \"Heliopolis\", 280, \"economy, mid\", 4.3], [\"G-04\", \"Premium Euro Service (sample)\", \"New Cairo\", 550, \"premium\", 4.9]],\n  Settings: [['insurer', 'Nile Shield Insurance (sample)'], ['adjuster_email', email], ['adjuster_name', 'Claims team'], ['telegram_chat_id', ''],\n             ['n8n_base', 'https://zesty-charting-overflow.ngrok-free.dev/'], ['site_url', 'https://omnyaatef22.github.io/OMNA-Mutalba/'],\n             ['fast_track_limit', '15000'], ['fraud_review_score', '40'], ['sla_hours', '48'], ['wording', JSON.stringify([[\"1\", \"Who is covered\", \"The policyholder and any licensed driver aged 21 or over driving with the policyholder's permission.\"], [\"2\", \"Third-party cover\", \"Both cover types pay for damage or injury the insured vehicle causes to other people and their property, up to the legal limits.\"], [\"3\", \"Own damage (comprehensive only)\", \"Comprehensive policies also pay for accidental damage to the insured vehicle, fire, and theft, up to the sum insured, minus the deductible.\"], [\"4\", \"Natural events\", \"Comprehensive policies cover flood, storm and falling objects. Earthquake is covered only if added as an extension.\"], [\"5\", \"Glass\", \"Windshield and window glass are covered under comprehensive policies without the deductible, once per policy year.\"], [\"6\", \"Exclusions\", \"Not covered: wear and tear, mechanical or electrical breakdown, tyres damaged by braking or punctures, driving without a valid licence, under the influence of alcohol or drugs, racing, or using the vehicle for hire unless declared.\"], [\"7\", \"Reporting\", \"Report a claim within 7 days of the incident. Late reports may still be accepted but need review. Thefts and injuries must also be reported to the police.\"], [\"8\", \"Repairs\", \"Repairs are done at an approved garage. Genuine parts are used for vehicles up to 5 years old; quality-equivalent parts may be used for older vehicles.\"], [\"9\", \"Total loss\", \"If repair costs exceed 75% of the sum insured, the vehicle is treated as a total loss and the market value is paid, minus the deductible.\"], [\"10\", \"Fraud\", \"Any claim found to be fraudulent is refused, and the policy may be cancelled.\"]])],\n             ['prices', JSON.stringify({\"front bumper\": [3500, 6500, 14000], \"rear bumper\": [3200, 6000, 13000], \"headlight\": [2500, 5000, 12000], \"tail light\": [1500, 3000, 8000], \"hood\": [6000, 11000, 25000], \"trunk lid\": [5500, 10000, 22000], \"front door\": [7000, 12000, 28000], \"rear door\": [6500, 11000, 26000], \"front fender\": [3000, 5500, 12000], \"rear quarter panel\": [5000, 9000, 20000], \"windshield\": [3500, 6000, 15000], \"side mirror\": [1500, 3000, 8000], \"grille\": [1200, 2500, 6000], \"radiator\": [4000, 7000, 15000], \"wheel rim\": [2000, 3500, 9000], \"roof\": [8000, 14000, 30000]})]],\n};\n\nconst data = Object.entries(TABS).map(([t, cols]) => ({ range: t + '!A1', values: [cols] }));\nfor (const [t, vals] of Object.entries(rows)) if (vals.length) data.push({ range: t + '!A2', values: vals });\nconst sheet = $('Create Spreadsheet').first().json;\nreturn [{ json: { spreadsheetId: sheet.spreadsheetId, url: sheet.spreadsheetUrl, body: { valueInputOption: 'RAW', data } } }];"
+   },
+   "id": "94f28e4c-546b-4ffe-a3bb-c0e62547a723",
+   "name": "Build Starting Data",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $json.spreadsheetId + '/values:batchUpdate' }}",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googleSheetsOAuth2Api",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {}
+   },
+   "id": "de7cdc28-eaf7-48d2-84ae-ae5e34c07cee",
+   "name": "Fill Tabs",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: { spreadsheetId: $('Build Starting Data').first().json.spreadsheetId, url: $('Build Starting Data').first().json.url } }];"
+   },
+   "id": "5fc20519-d772-46a6-83e5-9c357e7e9d3c",
+   "name": "Spreadsheet Ready",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "Run Setup": {
+   "main": [
+    [
+     {
+      "node": "Get Gmail Address",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Get Gmail Address": {
+   "main": [
+    [
+     {
+      "node": "Create Spreadsheet",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Create Spreadsheet": {
+   "main": [
+    [
+     {
+      "node": "Build Starting Data",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Starting Data": {
+   "main": [
+    [
+     {
+      "node": "Fill Tabs",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fill Tabs": {
+   "main": [
+    [
+     {
+      "node": "Spreadsheet Ready",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {}
+}

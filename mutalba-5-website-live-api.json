@@ -1,0 +1,1174 @@
+{
+ "name": "Mutalba 5 · Website Live API",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "mutalba-demo-claim",
+    "responseMode": "responseNode",
+    "options": {
+     "allowedOrigins": "https://omnyaatef22.github.io"
+    }
+   },
+   "id": "b1387bcc-be7d-419e-a779-07b15e5affe3",
+   "name": "Demo Claim Request",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "d90d33ad-1026-4c26-9f6d-1d7f45d5c7c4"
+  },
+  {
+   "parameters": {
+    "jsCode": "// At most 10 website claims per hour, to protect the Gemini quota.\nconst st = $getWorkflowStaticData('global'), hour = $now.toFormat('yyyy-MM-dd-HH'), key = 'claims';\nif (st[key + '_h'] !== hour) { st[key + '_h'] = hour; st[key + '_n'] = 0; }\nif (st[key + '_n'] >= 10) return [{ json: { ok: false, error: 'The demo is busy right now. Please try again in an hour.' } }];\nst[key + '_n'] += 1;\n\n// Website claims only use the two demo policies, and are never sent to the claims team.\nconst b = $('Demo Claim Request').first().json.body || {};\nconst policy = b.policy === 'NS-MTR-DEMO-T' ? 'NS-MTR-DEMO-T' : 'NS-MTR-DEMO-C';\nconst photos = (Array.isArray(b.photos) ? b.photos : []).slice(0, 3).map(p => ({ mime: String(p.mime || 'image/jpeg'), data: String(p.data || '') })).filter(p => p.data.length > 100 && p.data.length < 7e6);\nreturn [{ json: { ok: true, policy_no: policy, incident_date: String(b.incident_date || '').slice(0, 10), location: String(b.location || 'Cairo').slice(0, 120), description: String(b.description || '').slice(0, 800), photos_json: JSON.stringify(photos) } }];"
+   },
+   "id": "11523253-e553-4196-b060-d344d8e98662",
+   "name": "Check Demo Claim",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "e181734a-c9ac-49f6-a9e5-bed34bbbc7a3",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "bfe046e5-5635-4680-84de-6b23c110d5a4",
+   "name": "Demo Allowed?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    440,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "YOUR_ENGINE_WORKFLOW_ID",
+     "mode": "id"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "policy_no": "={{ $json.policy_no }}",
+      "incident_date": "={{ $json.incident_date }}",
+      "location": "={{ $json.location }}",
+      "description": "={{ $json.description }}",
+      "photos_json": "={{ $json.photos_json }}",
+      "source": "website"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "policy_no",
+       "displayName": "policy_no",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "incident_date",
+       "displayName": "incident_date",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "location",
+       "displayName": "location",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "description",
+       "displayName": "description",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "photos_json",
+       "displayName": "photos_json",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "source",
+       "displayName": "source",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   },
+   "id": "b62aa9a0-ed53-4b1e-a10d-53a0b96e4e8d",
+   "name": "Assess Demo Claim",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.3,
+   "position": [
+    660,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "3dc76a79-2d80-48aa-9fed-e584778be92f",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "e575b58b-64ae-4d90-954d-2115914d67bc",
+   "name": "Demo Assessed?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    880,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Logged without photos or personal data. Demo claims are routed but never sent to anyone.\nconst r = $json, i = $('Check Demo Claim').first().json, now = $now.setZone('Africa/Cairo');\nconst rnd = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');\nconst id = 'CL-' + now.toFormat('yyMMdd') + '-W' + rnd(3), tt = rnd(10), status = r.route === 'fast_track' ? 'approved' : 'in_review';\nconst row = { claim_id: id, created_at: now.toFormat('yyyy-MM-dd HH:mm'), source: 'website', policy_no: r.policy_no, holder: 'Website visitor', email: '', phone: '', incident_date: r.incident_date,\n  location: i.location, description: i.description, photos: JSON.parse(i.photos_json).length, cover_ok: r.covered ? 'yes' : 'no', cover_note: r.cover_notes.join(' '), damage: JSON.stringify(r.damage),\n  consistency: r.consistency + ': ' + r.consistency_note, photo_quality: r.photo_quality + ' · ' + r.authenticity, estimate: r.gross, payable: r.payable, fraud_score: r.fraud_score,\n  fraud_flags: r.fraud_flags.join(' | '), route: r.route, status, garage: r.garage, adjuster: status === 'approved' ? 'auto' : 'website demo', token: rnd(12),\n  decided_at: status === 'approved' ? now.toFormat('yyyy-MM-dd HH:mm') : '', decision_note: '', track_token: tt, photo_hash: r.photo_hash };\nreturn [{ json: { row, answer: { ok: true, claim_id: id, track: id + '.' + tt, status, ...r, photo_hash: undefined } } }];"
+   },
+   "id": "b315374e-1bf6-4b82-8cad-32baccb85018",
+   "name": "Demo Claim Row",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: $json.row }];"
+   },
+   "id": "0e79ce60-39f1-463f-9b9a-2f398a91c44e",
+   "name": "Demo Row Out",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Claims",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {
+     "useAppend": true
+    }
+   },
+   "id": "1e35a308-a9b9-48d1-9619-bcb7c538a814",
+   "name": "Save Demo Claim",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1540,
+    -120
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000
+  },
+  {
+   "parameters": {
+    "jsCode": "const r = $('Demo Claim Row').first().json, row = r.row;\nreturn [{ json: { time: row.created_at, claim_id: row.claim_id, event: 'filed', detail: 'website demo' } }, { json: { time: row.created_at, claim_id: row.claim_id, event: 'assessed', detail: r.answer.route_text } }];"
+   },
+   "id": "a34b5c20-c95a-4ba7-8452-b6693b2c59d1",
+   "name": "Demo Events",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1760,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Events",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {
+     "useAppend": true
+    }
+   },
+   "id": "435fb493-5bd9-4e37-94bf-427fd363d91f",
+   "name": "Log Demo Events",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1980,
+    -120
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: $('Demo Claim Row').first().json.answer }];"
+   },
+   "id": "c87cc379-fc8b-4566-934e-c91a0e95e258",
+   "name": "Demo Answer",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    -120
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ $json }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "3fb4221c-1cf6-45fc-9a59-61d823b85175",
+   "name": "Send Demo Claim",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    2420,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: { ok: false, error: $json.error || 'The claim could not be assessed.' } }];"
+   },
+   "id": "a49bfbf4-3b5c-4d16-9072-f1628f96312e",
+   "name": "Demo Problem",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    80
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ $json }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "4f34fc71-6dce-41a4-a617-1befd5c9c785",
+   "name": "Send Demo Problem",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1320,
+    80
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "GET",
+    "path": "mutalba-track",
+    "responseMode": "responseNode",
+    "options": {
+     "allowedOrigins": "https://omnyaatef22.github.io"
+    }
+   },
+   "id": "9341d94e-1193-40dc-8978-f5a730a4b915",
+   "name": "Track Request",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    320
+   ],
+   "webhookId": "249e05ae-d6e7-4a49-9990-9bca087e2912"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Claims",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "38c7a06c-f626-4455-a9c1-22b0028374b7",
+   "name": "Track Claims",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    320
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Events",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "2a20068a-c2fb-4b62-ad07-edb0fc9b14a9",
+   "name": "Track Events",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    320
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : d; };\n\n// A customer sees their own claim only, with the secret tracking token.\nconst [id, tok] = String(($('Track Request').first().json.query || {}).t || '').split('.');\nconst c = $('Track Claims').all().map(i => i.json).find(x => x.claim_id === id && x.track_token && x.track_token === tok);\nif (!c) return [{ json: { ok: false, error: 'No claim matches this tracking code.' } }];\nlet damage = []; try { damage = JSON.parse(c.damage || '[]'); } catch (e) { damage = []; }\nreturn [{ json: { ok: true, claim: { id: c.claim_id, created_at: c.created_at, status: c.status, route: c.route, incident_date: c.incident_date, estimate: num(c.estimate), payable: num(c.payable),\n  garage: c.garage, decision_note: c.decision_note, decided_at: c.decided_at, damage, policy: c.policy_no },\n  timeline: $('Track Events').all().map(i => i.json).filter(e => e.claim_id === c.claim_id).map(e => ({ time: e.time, event: e.event, detail: e.detail })) } }];"
+   },
+   "id": "1b7806e4-3b25-4d88-8f6d-fa1dd1ccb495",
+   "name": "Track Info",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    320
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ $json }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "e082ce07-5465-417f-bc66-62c5d7cceb90",
+   "name": "Send Track",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    880,
+    320
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "GET",
+    "path": "mutalba-board",
+    "responseMode": "responseNode",
+    "options": {
+     "allowedOrigins": "https://omnyaatef22.github.io"
+    }
+   },
+   "id": "d3735950-204b-4df0-9ab5-f60eb82e4167",
+   "name": "Board Request",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    520
+   ],
+   "webhookId": "d6e8848d-cde4-4f3c-8c3a-28dc58352ed6"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Claims",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "517aaf70-1d27-484b-9813-701b2167bd9d",
+   "name": "Board Claims",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    520
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "079a300a-ed13-4dd6-9cbf-cadc7f8f5ac4",
+   "name": "Board Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    520
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('Board Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : d; };\n\n// Anonymous numbers for the website: routes, statuses, amounts and the latest claims. No names, phones, emails or tokens.\nconst all = $('Board Claims').all().map(i => i.json).filter(c => c.claim_id && c.source !== 'history');\nconst count = (arr, k) => arr.reduce((m, x) => (m[x[k]] = (m[x[k]] || 0) + 1, m), {});\nconst recent = all.slice(-8).reverse().map(c => ({ id: c.claim_id, created_at: c.created_at, source: c.source, route: c.route, status: c.status, estimate: num(c.estimate), payable: num(c.payable), fraud_score: num(c.fraud_score),\n  flags: String(c.fraud_flags || '').split(' | ').filter(Boolean).length, consistency: String(c.consistency || '').split(':')[0] }));\nlet wording = []; try { wording = JSON.parse(S.wording); } catch (e) { wording = []; }\nreturn [{ json: { ok: true, updated: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), insurer: S.insurer, totals: { claims: all.length, by_route: count(all, 'route'), by_status: count(all, 'status'),\n  estimate: all.reduce((s, c) => s + num(c.estimate), 0), payable: all.filter(c => c.status === 'approved').reduce((s, c) => s + num(c.payable), 0) },\n  recent, fast_track_limit: num(S.fast_track_limit, 15000), fraud_review_score: num(S.fraud_review_score, 40), wording } }];"
+   },
+   "id": "283dcf92-9114-43b9-9a39-773e1bd1d9f2",
+   "name": "Build Board",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    520
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ $json }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "e9b779b5-0ca3-45a0-b1a6-ed604eb63c88",
+   "name": "Send Board",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    880,
+    520
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "mutalba-ask",
+    "responseMode": "responseNode",
+    "options": {
+     "allowedOrigins": "https://omnyaatef22.github.io"
+    }
+   },
+   "id": "13d85071-0a6d-431e-8013-1e5bb27d5e2f",
+   "name": "Policy Question",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    760
+   ],
+   "webhookId": "da0268e2-5ccb-493b-a8b1-e892de1d0c3e"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "24b33252-b1a1-4c74-afdf-ad9efafdd67c",
+   "name": "Ask Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    760
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// At most 20 website questions per hour, to protect the Gemini quota.\nconst st = $getWorkflowStaticData('global'), hour = $now.toFormat('yyyy-MM-dd-HH'), key = 'questions';\nif (st[key + '_h'] !== hour) { st[key + '_h'] = hour; st[key + '_n'] = 0; }\nif (st[key + '_n'] >= 20) return [{ json: { ok: false, error: 'The demo is busy right now. Please try again in an hour.' } }];\nst[key + '_n'] += 1;\nconst S = Object.fromEntries($('Ask Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// Answers only from the policy wording, citing clause numbers, in the language of the question.\nconst q = String(($('Policy Question').first().json.body || {}).question || '').trim().slice(0, 500);\nif (q.length < 4) return [{ json: { ok: false, error: 'Please write a question.' } }];\nlet wording = []; try { wording = JSON.parse(S.wording); } catch (e) { wording = []; }\nconst prompt = `You answer customers' questions about the ${S.insurer} motor policy. Use ONLY this wording:\\n${wording.map(c => `Clause ${c[0]} (${c[1]}): ${c[2]}`).join('\\n')}\\nQuestion: «${q}»\nAnswer in the language of the question (Arabic or English), in at most 90 words, and cite the clause numbers you used. If the wording does not answer it, say so and suggest calling the claims team. Never promise that a specific claim will be paid.\nReturn only JSON: {\"answer\":\"\",\"clauses\":[\"numbers\"],\"covered\":\"yes|no|depends|not in wording\"}`;\nreturn [{ json: { ok: true, q, body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } } } }];"
+   },
+   "id": "42fdfec6-8ab5-4568-8fce-3f1b786c537d",
+   "name": "Build Policy Question",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    760
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "717b338e-c791-4c14-b9e5-405d815fd360",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "fce94e80-31fc-4bf6-98cf-500ab2fefc88",
+   "name": "Question OK?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    660,
+    760
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googlePalmApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {
+     "timeout": 120000
+    }
+   },
+   "id": "5e909509-4bc7-4c55-9f1b-31be77c69e6a",
+   "name": "AI Policy Answer",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    700
+   ],
+   "credentials": {
+    "googlePalmApi": {
+     "name": "Google Gemini(PaLM) Api account"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 4000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "let a = {}; try { a = JSON.parse(($json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('')); } catch (e) { a = {}; }\nif (!a.answer) return [{ json: { ok: false, error: 'Could not answer right now. Please try again.' } }];\nreturn [{ json: { ok: true, question: $('Build Policy Question').first().json.q, answer: String(a.answer).slice(0, 1200), clauses: (a.clauses || []).map(String).slice(0, 6), covered: a.covered || '' } }];"
+   },
+   "id": "4c5a1c0c-1033-460e-907e-5f664fde3865",
+   "name": "Policy Answer",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    700
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ $json }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "3a4770fc-fc89-471d-b1f6-26f33a3deda4",
+   "name": "Send Answer",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1320,
+    700
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: { ok: false, error: $json.error } }];"
+   },
+   "id": "a90b9246-3d63-42e2-b409-8d4765504e6b",
+   "name": "Question Problem",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    860
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ $json }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "b1fc5a0c-713c-4f96-8783-21c27ace5fb4",
+   "name": "Send Question Problem",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1100,
+    860
+   ]
+  }
+ ],
+ "connections": {
+  "Demo Claim Request": {
+   "main": [
+    [
+     {
+      "node": "Check Demo Claim",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Check Demo Claim": {
+   "main": [
+    [
+     {
+      "node": "Demo Allowed?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Demo Allowed?": {
+   "main": [
+    [
+     {
+      "node": "Assess Demo Claim",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Demo Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Assess Demo Claim": {
+   "main": [
+    [
+     {
+      "node": "Demo Assessed?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Demo Assessed?": {
+   "main": [
+    [
+     {
+      "node": "Demo Claim Row",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Demo Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Demo Claim Row": {
+   "main": [
+    [
+     {
+      "node": "Demo Row Out",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Demo Row Out": {
+   "main": [
+    [
+     {
+      "node": "Save Demo Claim",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Save Demo Claim": {
+   "main": [
+    [
+     {
+      "node": "Demo Events",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Demo Events": {
+   "main": [
+    [
+     {
+      "node": "Log Demo Events",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Log Demo Events": {
+   "main": [
+    [
+     {
+      "node": "Demo Answer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Demo Answer": {
+   "main": [
+    [
+     {
+      "node": "Send Demo Claim",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Demo Problem": {
+   "main": [
+    [
+     {
+      "node": "Send Demo Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Track Request": {
+   "main": [
+    [
+     {
+      "node": "Track Claims",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Track Claims": {
+   "main": [
+    [
+     {
+      "node": "Track Events",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Track Events": {
+   "main": [
+    [
+     {
+      "node": "Track Info",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Track Info": {
+   "main": [
+    [
+     {
+      "node": "Send Track",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Board Request": {
+   "main": [
+    [
+     {
+      "node": "Board Claims",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Board Claims": {
+   "main": [
+    [
+     {
+      "node": "Board Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Board Settings": {
+   "main": [
+    [
+     {
+      "node": "Build Board",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Board": {
+   "main": [
+    [
+     {
+      "node": "Send Board",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Policy Question": {
+   "main": [
+    [
+     {
+      "node": "Ask Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ask Settings": {
+   "main": [
+    [
+     {
+      "node": "Build Policy Question",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Policy Question": {
+   "main": [
+    [
+     {
+      "node": "Question OK?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Question OK?": {
+   "main": [
+    [
+     {
+      "node": "AI Policy Answer",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Question Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AI Policy Answer": {
+   "main": [
+    [
+     {
+      "node": "Policy Answer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Policy Answer": {
+   "main": [
+    [
+     {
+      "node": "Send Answer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Question Problem": {
+   "main": [
+    [
+     {
+      "node": "Send Question Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {}
+}

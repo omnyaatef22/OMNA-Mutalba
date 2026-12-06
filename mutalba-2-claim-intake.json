@@ -1,0 +1,746 @@
+{
+ "name": "Mutalba 2 · Claim Intake",
+ "nodes": [
+  {
+   "parameters": {
+    "formTitle": "Nile Shield · Report a car claim",
+    "formDescription": "Tell us what happened and add up to 3 clear photos of the damage. You'll get a claim number and a tracking link right away.",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "Policy number",
+       "fieldName": "policy_no",
+       "placeholder": "NS-MTR-24-0101",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Your phone",
+       "fieldName": "phone",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Date of the incident",
+       "fieldType": "date",
+       "fieldName": "incident_date",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Where did it happen?",
+       "fieldName": "location",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "What happened?",
+       "fieldType": "textarea",
+       "fieldName": "description",
+       "placeholder": "I was stopped at a light on Abbas El Akkad when a microbus hit my rear bumper.",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Photos of the damage",
+       "fieldType": "file",
+       "fieldName": "photos",
+       "multipleFiles": true,
+       "acceptFileTypes": ".jpg,.jpeg,.png,.webp",
+       "requiredField": true
+      }
+     ]
+    },
+    "responseMode": "lastNode",
+    "options": {
+     "path": "mutalba-claim",
+     "appendAttribution": false
+    }
+   },
+   "id": "2cb2bcb4-5886-4a63-bc02-0bedc57c05e0",
+   "name": "File a Claim (Form)",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.5,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "7ca83e7d-0426-4be8-aa7a-2d073180b8d7"
+  },
+  {
+   "parameters": {
+    "jsCode": "// The engine receives up to 3 photos as base64.\nconst bin = $input.first().binary || {}, out = [];\nfor (const k of Object.keys(bin).slice(0, 3)) { const buf = await this.helpers.getBinaryDataBuffer(0, k); if (buf.length <= 5 * 1024 * 1024) out.push({ mime: bin[k].mimeType || 'image/jpeg', data: buf.toString('base64') }); }\nconst j = $json;\nreturn [{ json: { policy_no: j.policy_no, phone: j.phone, incident_date: j.incident_date, location: j.location, description: j.description, photos_json: JSON.stringify(out) } }];"
+   },
+   "id": "46cab110-56b6-4f44-a6d5-6e55be718a3f",
+   "name": "Read Photos",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "YOUR_ENGINE_WORKFLOW_ID",
+     "mode": "id"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "policy_no": "={{ $json.policy_no }}",
+      "incident_date": "={{ $json.incident_date }}",
+      "location": "={{ $json.location }}",
+      "description": "={{ $json.description }}",
+      "photos_json": "={{ $json.photos_json }}",
+      "source": "form"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "policy_no",
+       "displayName": "policy_no",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "incident_date",
+       "displayName": "incident_date",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "location",
+       "displayName": "location",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "description",
+       "displayName": "description",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "photos_json",
+       "displayName": "photos_json",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "source",
+       "displayName": "source",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   },
+   "id": "cd92ff34-ca5d-4f1d-9ac9-f0f12203624f",
+   "name": "Assess Claim",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.3,
+   "position": [
+    440,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "e2e23be3-28d2-4228-b2ef-8d29e9380859",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "1c8be10e-dbde-446a-8d65-2a86220c3cf4",
+   "name": "Assessed?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    660,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "0b3f9e06-b014-476a-9559-61ae7544f716",
+   "name": "Intake Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    880,
+    -60
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('Intake Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// Files the claim with an ID, a secret adjuster token and a customer tracking token.\nconst r = $('Assess Claim').first().json, f = $('Read Photos').first().json;\nconst now = $now.setZone('Africa/Cairo'), rnd = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');\nconst id = 'CL-' + now.toFormat('yyMMdd') + '-' + rnd(4);\nconst status = r.route === 'fast_track' ? 'approved' : 'in_review';\nconst row = { claim_id: id, created_at: now.toFormat('yyyy-MM-dd HH:mm'), source: 'form', policy_no: r.policy_no, holder: r.holder, email: r.email, phone: String(f.phone || '').slice(0, 30),\n  incident_date: r.incident_date, location: String(f.location || '').slice(0, 120), description: String(f.description || '').slice(0, 800), photos: JSON.parse(f.photos_json).length,\n  cover_ok: r.covered ? 'yes' : 'no', cover_note: r.cover_notes.join(' '), damage: JSON.stringify(r.damage), consistency: r.consistency + ': ' + r.consistency_note,\n  photo_quality: r.photo_quality + ' · ' + r.authenticity, estimate: r.gross, payable: r.payable, fraud_score: r.fraud_score, fraud_flags: r.fraud_flags.join(' | '), route: r.route,\n  status, garage: r.garage, adjuster: status === 'approved' ? 'auto' : S.adjuster_name, token: rnd(12), decided_at: status === 'approved' ? now.toFormat('yyyy-MM-dd HH:mm') : '',\n  decision_note: status === 'approved' ? 'Fast track: covered, small estimate, no fraud signals.' : '', track_token: rnd(10), photo_hash: r.photo_hash };\nreturn [{ json: { row, r, S, track: String(S.site_url || '').replace(/\\/?$/, '/') + '#track=' + id + '.' + row.track_token } }];"
+   },
+   "id": "ca202c05-2532-493b-9837-57d9044cee13",
+   "name": "Claim Row",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: $json.row }];"
+   },
+   "id": "9cac5eef-28aa-406c-afba-e89b6fae261f",
+   "name": "Claim Out",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Claims",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {
+     "useAppend": true
+    }
+   },
+   "id": "a6f0a597-46fa-45ac-a223-e8059537b02b",
+   "name": "Save Claim",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1540,
+    -60
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000
+  },
+  {
+   "parameters": {
+    "jsCode": "const c = $('Claim Row').first().json, row = c.row, t = row.created_at;\nconst ev = [{ time: t, claim_id: row.claim_id, event: 'filed', detail: `via form · ${row.photos} photo(s)` },\n  { time: t, claim_id: row.claim_id, event: 'assessed', detail: `${c.r.route_text} · estimate ${Number(row.estimate).toLocaleString('en')} EGP` }];\nif (row.status === 'approved') ev.push({ time: t, claim_id: row.claim_id, event: 'approved', detail: `Repair authorised at ${row.garage || 'an approved garage'}, payable ${Number(row.payable).toLocaleString('en')} EGP` });\nreturn ev.map(e => ({ json: e }));"
+   },
+   "id": "e211dccb-d0de-4cb5-9417-939ef1fc4b1c",
+   "name": "Event Rows",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1760,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Events",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {
+     "useAppend": true
+    }
+   },
+   "id": "52da5fa0-d431-457d-bd82-dfb07b05c164",
+   "name": "Log Events",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1980,
+    -60
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000
+  },
+  {
+   "parameters": {
+    "jsCode": "// The customer gets a receipt with the tracking link; the adjuster gets the assessment with decision links.\nconst c = $('Claim Row').first().json, row = c.row, r = c.r, S = c.S;\nconst base = String(S.n8n_base || '').replace(/\\/?$/, '/'), link = a => `${base}webhook/mutalba-decision?c=${row.claim_id}&k=${row.token}&a=${a}`;\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'), egp = n => Number(n || 0).toLocaleString('en') + ' EGP';\nconst table = r.damage.map(d => `<tr><td style=\"padding:5px;border-bottom:1px solid #eee\">${esc(d.part)}</td><td style=\"padding:5px;border-bottom:1px solid #eee\">${esc(d.damage)} · ${esc(d.action)}</td><td style=\"padding:5px;border-bottom:1px solid #eee;text-align:right\">${egp(d.total)}</td></tr>`).join('');\nconst adj = `<div style=\"font-family:Arial,sans-serif;max-width:680px\"><h2>📋 ${esc(row.claim_id)} · ${esc(r.route_text)}</h2>\n<p><b>${esc(r.holder)}</b> · ${esc(r.policy_no)} (${esc(r.cover)}) · ${esc(r.vehicle)} · incident ${esc(r.incident_date)} · ${esc(row.location)}</p><p>${esc(row.description)}</p>\n${r.cover_notes.length ? `<p style=\"color:#B4520E\">${esc(r.cover_notes.join(' '))}</p>` : ''}\n<table style=\"border-collapse:collapse;width:100%\">${table}</table><p>Estimate <b>${egp(r.gross)}</b> · deductible ${egp(r.deductible)} · payable <b>${egp(r.payable)}</b>${r.total_loss ? ' · ⚠️ possible total loss' : ''} · garage ${esc(r.garage)}</p>\n<p>AI: story match <b>${esc(r.consistency)}</b> (${esc(r.consistency_note)}) · photos ${esc(r.photo_quality)}, ${esc(r.authenticity)}</p>\n<p>Fraud score <b>${r.fraud_score}/100</b>${r.fraud_flags.length ? ': ' + esc(r.fraud_flags.join('; ')) : ''}</p>\n${row.status === 'approved' ? '<p>✅ Approved automatically on the fast track.</p>' : `<p><a href=\"${link('approve')}\" style=\"padding:9px 14px;background:#1F5E8C;color:#fff;border-radius:5px;text-decoration:none\">Approve</a> <a href=\"${link('info')}\" style=\"margin-left:10px\">Ask for more information</a> <a href=\"${link('decline')}\" style=\"margin-left:10px;color:#A3402F\">Decline</a></p>`}</div>`;\nconst cust = `<div style=\"font-family:Arial,sans-serif;max-width:600px\"><h2>We received your claim ${esc(row.claim_id)}</h2><p>${row.status === 'approved' ? `Good news: your repair is approved. Take the car to <b>${esc(row.garage)}</b>. We pay ${egp(row.payable)} directly to the garage (your deductible is ${egp(r.deductible)}).` : 'A claims adjuster is reviewing it. Most claims are decided within 48 hours.'}</p><p><a href=\"${c.track}\">Track your claim</a></p><p>— ${esc(S.insurer)}</p></div>`;\nreturn [{ json: { adj, cust, to_adj: S.adjuster_email, to_cust: row.email, chat: S.telegram_chat_id || '', subject: `📋 ${row.claim_id} · ${r.route_text} · ${egp(r.payable)}`,\n  tg: `📋 <b>${esc(row.claim_id)}</b> · ${esc(r.route_text)}\\n${esc(r.vehicle)} · payable ${egp(r.payable)} · fraud ${r.fraud_score}/100` } }];"
+   },
+   "id": "28bb09c6-67c1-43c0-a3dd-9a73407bef6c",
+   "name": "Build Notices",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    -60
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $json.to_adj }}",
+    "subject": "={{ $json.subject }}",
+    "emailType": "html",
+    "message": "={{ $json.adj }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "eb00021a-3e1d-4e10-a44a-fac397ca4621",
+   "name": "Email Adjuster",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    2420,
+    -60
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "ab6ad669-5e57-437f-bd29-b43776a7ae03",
+       "leftValue": "={{ !!$('Build Notices').first().json.to_cust }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "30508139-fa4c-4119-a7ab-1775d9ef5ee2",
+   "name": "Customer Email?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    2640,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $('Build Notices').first().json.to_cust }}",
+    "subject": "={{ 'Your claim ' + $('Claim Row').first().json.row.claim_id }}",
+    "emailType": "html",
+    "message": "={{ $('Build Notices').first().json.cust }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "32099431-6563-44e0-bee2-27937597baaa",
+   "name": "Email Customer",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    2860,
+    -120
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "453c263d-567c-49e4-98df-c936ea32ac04",
+       "leftValue": "={{ !!$('Build Notices').first().json.chat }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "4012646b-0bbb-4485-a630-94e89cfc571b",
+   "name": "Telegram Set?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    2640,
+    120
+   ]
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('Build Notices').first().json.chat }}",
+    "text": "={{ $('Build Notices').first().json.tg }}",
+    "additionalFields": {
+     "appendAttribution": false,
+     "parse_mode": "HTML"
+    }
+   },
+   "id": "6d22ea9a-07b8-4ee6-a4e7-83cafe79ea86",
+   "name": "Alert on Telegram",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2860,
+    120
+   ],
+   "credentials": {
+    "telegramApi": {
+     "name": "Telegram account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "operation": "completion",
+    "completionTitle": "={{ '📋 Claim ' + $('Claim Row').first().json.row.claim_id + ' received' }}",
+    "completionMessage": "={{ $('Claim Row').first().json.r.route_text + '. Estimated repair ' + Number($('Claim Row').first().json.row.estimate).toLocaleString('en') + ' EGP. Track it here: ' + $('Claim Row').first().json.track }}",
+    "options": {}
+   },
+   "id": "454fe1b8-843d-4abd-afaf-9778b9ee8d19",
+   "name": "Show Result",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    3080,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "completion",
+    "completionTitle": "Claim not filed",
+    "completionMessage": "={{ $json.error }}",
+    "options": {}
+   },
+   "id": "29649131-db26-4700-b49e-0a5201fc21b4",
+   "name": "Show Problem",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    880,
+    120
+   ]
+  }
+ ],
+ "connections": {
+  "File a Claim (Form)": {
+   "main": [
+    [
+     {
+      "node": "Read Photos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Photos": {
+   "main": [
+    [
+     {
+      "node": "Assess Claim",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Assess Claim": {
+   "main": [
+    [
+     {
+      "node": "Assessed?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Assessed?": {
+   "main": [
+    [
+     {
+      "node": "Intake Settings",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Show Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Intake Settings": {
+   "main": [
+    [
+     {
+      "node": "Claim Row",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Claim Row": {
+   "main": [
+    [
+     {
+      "node": "Claim Out",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Claim Out": {
+   "main": [
+    [
+     {
+      "node": "Save Claim",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Save Claim": {
+   "main": [
+    [
+     {
+      "node": "Event Rows",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Event Rows": {
+   "main": [
+    [
+     {
+      "node": "Log Events",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Log Events": {
+   "main": [
+    [
+     {
+      "node": "Build Notices",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Notices": {
+   "main": [
+    [
+     {
+      "node": "Email Adjuster",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Email Adjuster": {
+   "main": [
+    [
+     {
+      "node": "Customer Email?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Telegram Set?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Customer Email?": {
+   "main": [
+    [
+     {
+      "node": "Email Customer",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Show Result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Email Customer": {
+   "main": [
+    [
+     {
+      "node": "Show Result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Telegram Set?": {
+   "main": [
+    [
+     {
+      "node": "Alert on Telegram",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {}
+}

@@ -1,0 +1,647 @@
+{
+ "name": "Mutalba 4 · SLA, Reports & Errors",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "days",
+       "triggerAtHour": 8,
+       "triggerAtMinute": 10
+      }
+     ]
+    }
+   },
+   "id": "62f4e70a-5d9a-459b-9dd7-a87d1388cd8e",
+   "name": "Every Morning 08:10",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.3,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Claims",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "580d08eb-8336-4c84-9a91-3e1258f64fb7",
+   "name": "Queue Claims",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "593031d8-2f79-48f3-8690-6c5473382fa6",
+   "name": "Queue Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('Queue Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : d; };\n\n// The morning queue: every open claim, oldest first, with those past the SLA in red.\nconst now = $now.setZone('Africa/Cairo'), sla = num(S.sla_hours, 48);\nconst parse = s => DateTime.fromFormat(String(s || ''), 'yyyy-MM-dd H:mm', { zone: 'Africa/Cairo' });\nconst open = $('Queue Claims').all().map(i => i.json).filter(c => c.claim_id && c.source !== 'website' && ['in_review', 'info_requested'].includes(c.status))\n  .map(c => ({ ...c, age: Math.round(now.diff(parse(c.created_at), 'hours').hours) })).sort((a, b) => b.age - a.age);\nif (!open.length) return [];\nconst base = String(S.n8n_base || '').replace(/\\/?$/, '/'), esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:700px\"><h2>📋 Claims queue · ${open.length} open</h2><table style=\"border-collapse:collapse;width:100%\">` + open.map(c => `<tr><td style=\"padding:6px;border-bottom:1px solid #eee;color:${c.age > sla ? '#A3402F' : '#13233A'}\"><b>${esc(c.claim_id)}</b><br><small>${c.age} h${c.age > sla ? ' · past SLA' : ''}</small></td><td style=\"padding:6px;border-bottom:1px solid #eee\">${esc(c.holder)} · ${esc(c.route)}<br><small>payable ${Number(c.payable).toLocaleString('en')} EGP · fraud ${esc(c.fraud_score)}</small></td><td style=\"padding:6px;border-bottom:1px solid #eee\"><a href=\"${base}webhook/mutalba-decision?c=${c.claim_id}&k=${c.token}&a=approve\">approve</a> · <a href=\"${base}webhook/mutalba-decision?c=${c.claim_id}&k=${c.token}&a=info\">info</a> · <a href=\"${base}webhook/mutalba-decision?c=${c.claim_id}&k=${c.token}&a=decline\">decline</a></td></tr>`).join('') + '</table></div>';\nconst late = open.filter(c => c.age > sla).length;\nreturn [{ json: { html, to: S.adjuster_email, chat: S.telegram_chat_id || '', subject: `📋 ${open.length} open claims${late ? ' · ' + late + ' past SLA' : ''}`, tg: `📋 <b>${open.length}</b> open claims${late ? ' · ⏰ ' + late + ' past the ' + sla + ' h SLA' : ''}` } }];"
+   },
+   "id": "2bf9ec63-ab28-4d08-a5e5-05038a67d698",
+   "name": "Adjuster Queue",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $json.to }}",
+    "subject": "={{ $json.subject }}",
+    "emailType": "html",
+    "message": "={{ $json.html }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "97e36a70-71ba-4b92-b9a9-05b40a059385",
+   "name": "Email Queue",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    880,
+    0
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "ca461544-ed85-4d1a-9724-fa5bdaf13c23",
+       "leftValue": "={{ !!$('Adjuster Queue').first().json.chat }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "283cf72e-db0a-46e0-a507-3df14e534ccf",
+   "name": "Telegram Set?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1100,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('Adjuster Queue').first().json.chat }}",
+    "text": "={{ $('Adjuster Queue').first().json.tg }}",
+    "additionalFields": {
+     "appendAttribution": false,
+     "parse_mode": "HTML"
+    }
+   },
+   "id": "7ace2ffd-eee9-4724-bab6-c07e68ec9d21",
+   "name": "Queue on Telegram",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    1320,
+    0
+   ],
+   "credentials": {
+    "telegramApi": {
+     "name": "Telegram account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "weeks",
+       "triggerAtDay": [
+        0
+       ],
+       "triggerAtHour": 9,
+       "triggerAtMinute": 15
+      }
+     ]
+    }
+   },
+   "id": "17f3eae1-06c4-40d5-aa64-2795e6d3edca",
+   "name": "Sunday 09:15",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.3,
+   "position": [
+    0,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Claims",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "f9c6a556-4722-4687-9de8-b7c5c17c7ed0",
+   "name": "KPI Claims",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    300
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Policies",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "9fde5c13-5756-4138-ac4e-ad93b7cf9eef",
+   "name": "KPI Policies",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    300
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "c5f0da81-dfd2-419e-9ab0-3e17189ff0fc",
+   "name": "KPI Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    300
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('KPI Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : d; };\n\n// Claims KPIs: volume, fast-track share, decision time, fraud referrals, and amounts approved against premium.\nconst now = $now.setZone('Africa/Cairo'), from = now.minus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst parse = s => DateTime.fromFormat(String(s || ''), 'yyyy-MM-dd H:mm', { zone: 'Africa/Cairo' });\nconst all = $('KPI Claims').all().map(i => i.json).filter(c => c.claim_id && !['website', 'history'].includes(c.source));\nconst week = all.filter(c => String(c.created_at) >= from);\nconst decided = week.filter(c => c.decided_at);\nconst hours = decided.length ? decided.reduce((s, c) => s + Math.max(0, parse(c.decided_at).diff(parse(c.created_at), 'hours').hours), 0) / decided.length : 0;\nconst fast = week.filter(c => c.route === 'fast_track').length, inv = week.filter(c => c.route === 'investigate').length;\nconst paid = week.filter(c => c.status === 'approved').reduce((s, c) => s + num(c.payable), 0);\nconst premium = $('KPI Policies').all().map(i => i.json).filter(p => p.policy_no && !String(p.policy_no).includes('DEMO')).reduce((s, p) => s + num(p.premium), 0);\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:640px\"><h2>📈 Weekly claims KPIs · ${S.insurer}</h2>\n<p><b>${week.length}</b> claims · fast track <b>${week.length ? Math.round(fast / week.length * 100) : 0}%</b> · average decision time <b>${hours.toFixed(1)} h</b> · referred for investigation <b>${inv}</b></p>\n<p>Approved this week: <b>${paid.toLocaleString('en')} EGP</b> · annual premium on the book: ${premium.toLocaleString('en')} EGP</p></div>`;\nreturn [{ json: { html, to: S.adjuster_email } }];"
+   },
+   "id": "174c16db-b9d4-4c0b-993e-60e302c50a50",
+   "name": "Weekly KPIs",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $json.to }}",
+    "subject": "📈 Weekly claims KPIs",
+    "emailType": "html",
+    "message": "={{ $json.html }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "5671f1d3-17de-4258-adc9-21122deb6245",
+   "name": "Email KPIs",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    1100,
+    300
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {},
+   "id": "01238ce3-8a11-44d6-a1eb-dd71089c8f11",
+   "name": "When Any Mutalba Workflow Fails",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const e = $json.execution || {}, wf = $json.workflow || {};\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), workflow: wf.name || '', node: e.lastNodeExecuted || '', message: String(e.error?.message || 'Unknown error').slice(0, 500) } }];"
+   },
+   "id": "27c17532-8667-44bd-bdbf-7efbe5b1ccf1",
+   "name": "Error Row",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Errors",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {
+     "useAppend": true
+    }
+   },
+   "id": "6b9641e9-89fb-44d1-826c-d0ee7e4bafa5",
+   "name": "Log Error",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    560
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "e081e9d8-db51-48f3-bd3c-63cd3e6128aa",
+   "name": "Alert Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    560
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $('Alert Settings').all().map(i => i.json).find(r => r.key === 'adjuster_email')?.value }}",
+    "subject": "={{ '⚠️ Mutalba error in ' + $('Error Row').first().json.workflow }}",
+    "emailType": "html",
+    "message": "={{ '<p><b>Node:</b> ' + $('Error Row').first().json.node + '</p><p>' + $('Error Row').first().json.message.replace(/</g,'&lt;') + '</p>' }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "89bd1e69-b58f-4f2a-a76d-97d0e6235d62",
+   "name": "Email Error",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    880,
+    560
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Every Morning 08:10": {
+   "main": [
+    [
+     {
+      "node": "Queue Claims",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Queue Claims": {
+   "main": [
+    [
+     {
+      "node": "Queue Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Queue Settings": {
+   "main": [
+    [
+     {
+      "node": "Adjuster Queue",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Adjuster Queue": {
+   "main": [
+    [
+     {
+      "node": "Email Queue",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Email Queue": {
+   "main": [
+    [
+     {
+      "node": "Telegram Set?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Telegram Set?": {
+   "main": [
+    [
+     {
+      "node": "Queue on Telegram",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Sunday 09:15": {
+   "main": [
+    [
+     {
+      "node": "KPI Claims",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "KPI Claims": {
+   "main": [
+    [
+     {
+      "node": "KPI Policies",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "KPI Policies": {
+   "main": [
+    [
+     {
+      "node": "KPI Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "KPI Settings": {
+   "main": [
+    [
+     {
+      "node": "Weekly KPIs",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Weekly KPIs": {
+   "main": [
+    [
+     {
+      "node": "Email KPIs",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "When Any Mutalba Workflow Fails": {
+   "main": [
+    [
+     {
+      "node": "Error Row",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Error Row": {
+   "main": [
+    [
+     {
+      "node": "Log Error",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Log Error": {
+   "main": [
+    [
+     {
+      "node": "Alert Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Alert Settings": {
+   "main": [
+    [
+     {
+      "node": "Email Error",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {}
+}

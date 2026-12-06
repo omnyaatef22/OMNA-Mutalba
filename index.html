@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mutalba · Motor claims in minutes</title>
+<meta name="description" content="Mutalba (مطالبة) is an n8n motor-claims desk: policy checks, AI damage assessment from photos, Egyptian repair estimates, transparent fraud signals, adjuster decisions and customer tracking.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Arabic:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#13233A;--navy2:#22395A;--sky:#DCE8F5;--sky2:#EEF3FA;--paper:#FFFFFF;--ink:#13233A;--ink2:#45556B;--muted:#7A8AA0;--line:#D3DCE7;--coral:#E8604C;--green:#1E7A4F;--amber:#C9821A;--red:#A3402F;
+--head:'Outfit',system-ui,sans-serif;--sans:'Inter',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;--ar:'Noto Sans Arabic',sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--sky2);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--navy2)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.kick{font:500 .72rem/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--coral)}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.05;letter-spacing:-.02em}
+h2{font-size:clamp(2rem,4vw,3rem);font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:12px;border:1.5px solid var(--navy);background:var(--paper);color:var(--navy);font:600 .95rem/1 var(--head);text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--navy);color:#fff} .btn.main{background:var(--coral);border-color:var(--coral);color:#fff} .btn.main:hover{background:var(--navy);border-color:var(--navy)}
+.btn:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+nav{position:sticky;top:0;z-index:50;background:rgba(238,243,250,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:62px}
+.logo{display:flex;align-items:center;gap:10px;font:700 1.25rem/1 var(--head);color:var(--navy);text-decoration:none}
+.logo i{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--navy);color:#fff;font:700 .9rem/1 var(--ar);font-style:normal}
+nav .links{display:flex;gap:20px;margin-left:auto} nav .links a{color:var(--ink2);text-decoration:none;font:500 .9rem var(--head)} nav .links a:hover{color:var(--coral)}
+.live{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:500 .72rem/1 var(--mono);color:var(--muted);white-space:nowrap}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--muted)} .live.on{color:var(--green)} .live.on i{background:#2FBF71} .live.off{color:var(--red)} .live.off i{background:var(--coral)}
+@media(max-width:860px){nav .links{display:none}nav .live{margin-left:auto}}
+@media(max-width:420px){.live{font-size:.62rem;padding:6px 8px}}
+.hero{padding:60px 0 40px}
+.hero .g{display:grid;grid-template-columns:1.05fr 1fr;gap:50px;align-items:center}
+.hero h1{font-size:clamp(3rem,7vw,5.8rem);font-weight:800;margin-top:16px}
+.hero h1 .ar{font:700 .5em/1 var(--ar);color:var(--coral);margin-left:10px}
+.hero h1 em{font-style:normal;color:var(--coral)}
+.hero p.lead{font-size:1.12rem;color:var(--ink2);max-width:52ch;margin:20px 0 26px}
+.hero .ctas{display:flex;gap:10px;flex-wrap:wrap}
+.flow{background:var(--navy);color:#fff;border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:10px;box-shadow:0 40px 60px -40px rgba(19,35,58,.6)}
+.flow .st{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;padding:11px 14px;border-radius:12px;background:var(--navy2)}
+.flow .st i{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.1);font:600 .8rem var(--mono);font-style:normal}
+.flow .st b{font:600 1rem var(--head)} .flow .st span{display:block;font-size:.8rem;color:#A9B8CC}
+.flow .st em{font:500 .68rem var(--mono);font-style:normal;color:#F5B3A8;letter-spacing:.08em;text-transform:uppercase}
+@media(max-width:900px){.hero .g{grid-template-columns:1fr}}
+section{padding:64px 0;border-top:1px solid var(--line)}
+.shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px 40px;margin-bottom:28px}
+.shead p{color:var(--ink2);max-width:58ch;margin:0}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px}
+.file{display:grid;grid-template-columns:400px minmax(0,1fr);gap:22px;align-items:start}
+.f{margin-bottom:14px} .f label{display:block;font:600 .84rem var(--head);margin-bottom:6px}
+input[type=text],input[type=date],textarea,select{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;font:400 .95rem var(--sans);color:var(--ink);background:#fff}
+textarea{min-height:96px;resize:vertical} input:focus,textarea:focus,select:focus{border-color:var(--navy2);outline:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{display:block;border:1.5px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;font-size:.86rem;color:var(--ink2)}
+.seg input{position:absolute;opacity:0} .seg b{display:block;font:600 .95rem var(--head);color:var(--ink)}
+.seg label:has(input:checked){border-color:var(--navy);background:var(--sky2)}
+.seg label:has(input:focus-visible){outline:3px solid var(--coral)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.chip{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font:500 .8rem var(--sans);cursor:pointer;color:var(--ink2)}
+.chip:hover{border-color:var(--coral);color:var(--coral)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;cursor:pointer;background:var(--sky2)}
+.drop:hover,.drop.over{border-color:var(--navy2)}
+.thumbs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px} .thumbs img{width:84px;height:64px;object-fit:cover;border-radius:8px}
+.err{color:var(--red);font-size:.9rem;margin:8px 0 0;min-height:1.2em}
+.small{font-size:.84rem;color:var(--muted)}
+.wait{display:none;align-items:center;gap:10px;font:500 .85rem var(--mono);color:var(--ink2);margin-top:10px}.wait.show{display:flex}
+.wait i{width:14px;height:14px;border:3px solid var(--line);border-top-color:var(--coral);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* claim file */
+.claim{position:relative;background:var(--paper);border-radius:18px;border:1px solid var(--line);overflow:hidden;min-height:420px}
+.claim .tab{position:absolute;top:0;left:28px;background:var(--navy);color:#fff;font:600 .74rem var(--mono);padding:6px 14px;border-radius:0 0 10px 10px;letter-spacing:.08em}
+.claim .in{padding:46px 26px 24px}
+.claim.empty .in{display:grid;place-items:center;text-align:center;color:var(--muted);min-height:420px;background:repeating-linear-gradient(-45deg,var(--sky2) 0 14px,#fff 14px 28px)}
+.stamp{position:absolute;top:26px;right:22px;transform:rotate(-8deg);border:3px solid currentColor;border-radius:8px;padding:6px 12px;font:800 1.05rem/1.1 var(--head);text-transform:uppercase;letter-spacing:.04em;text-align:center}
+.stamp small{display:block;font:500 .62rem var(--mono);letter-spacing:.1em}
+.claim h3{font-size:1.6rem;font-weight:700;margin-right:170px}
+.claim .meta{color:var(--muted);font-size:.86rem;margin:6px 0 16px}
+.dmg{width:100%;min-width:480px;border-collapse:collapse;font-size:.88rem}
+.dmg th{text-align:left;font:500 .66rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px 6px;border-bottom:1.5px solid var(--navy)}
+.dmg td{padding:8px 6px;border-bottom:1px solid var(--line)} .dmg td.r,.dmg th.r{text-align:right;font-family:var(--mono)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.sum div{background:var(--sky2);border-radius:12px;padding:11px 13px} .sum small{display:block;font:500 .62rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sum b{font:700 1.3rem var(--head)} .sum .pay{background:var(--navy);color:#fff} .sum .pay small{color:#A9B8CC}
+.flags{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.flags li{display:flex;gap:10px;align-items:start;font-size:.88rem;padding:8px 12px;border-radius:10px;background:#FFF4F1}
+.flags li b{font:600 .78rem var(--mono);color:var(--red);white-space:nowrap}
+.flags li.ok{background:#EAF6EF;color:var(--green)}
+.ai{background:var(--sky2);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:.88rem}
+.ticket{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--line)}
+.ticket code{font:600 .95rem var(--mono);color:var(--navy2)}
+@media(max-width:900px){.file{grid-template-columns:1fr}.claim h3{margin-right:0;margin-top:60px}.sum{grid-template-columns:1fr 1fr}}
+/* rules */
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.rule{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.rule b{font:700 1.2rem var(--mono);color:var(--red)} .rule span{font-size:.9rem;color:var(--ink2)}
+.routes{display:flex;flex-direction:column;gap:10px}
+.route{border-radius:14px;padding:14px 16px;border:1.5px solid var(--line);background:#fff}
+.route b{font:700 1.05rem var(--head)} .route p{margin:4px 0 0;font-size:.88rem;color:var(--ink2)}
+@media(max-width:900px){.rules{grid-template-columns:1fr}}
+/* track + wording */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.tl{list-style:none;margin:14px 0 0;padding:0 0 0 18px;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 12px 14px;font-size:.9rem} .tl li::before{content:"";position:absolute;left:-25px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--coral);border:3px solid #fff}
+.tl time{display:block;font:400 .74rem var(--mono);color:var(--muted)}
+.clauses{max-height:360px;overflow:auto;margin-top:12px;border-top:1px solid var(--line)}
+.clause{padding:10px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.clause b{font:600 .9rem var(--head)} .clause.hit{background:#FFF4F1;margin:0 -10px;padding:10px}
+.answer{margin-top:12px;background:var(--navy);color:#fff;border-radius:14px;padding:16px;white-space:pre-wrap;display:none}.answer.show{display:block}
+.cov{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;font:600 .72rem var(--mono);background:#fff;color:var(--navy)}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.board{width:100%;border-collapse:collapse;font-size:.88rem;background:#fff;border-radius:14px;overflow:hidden}
+.board th{text-align:left;font:500 .66rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#A9B8CC;padding:10px 12px;background:var(--navy)}
+.board td{padding:10px 12px;border-bottom:1px solid var(--line)} .board td.r{text-align:right;font-family:var(--mono)}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;font:600 .7rem var(--mono)}
+.p-fast_track,.p-approved{background:#EAF6EF;color:var(--green)} .p-adjuster,.p-in_review{background:var(--sky);color:var(--navy2)} .p-investigate,.p-info_requested{background:#FDF1DE;color:var(--amber)} .p-decline_review,.p-declined{background:#FBE7E3;color:var(--red)}
+.totals{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px} .totals div{flex:1 1 180px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.totals small{display:block;font:500 .64rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)} .totals b{font:700 1.6rem var(--head)}
+@media(max-width:700px){.board .hm{display:none}}
+/* how */
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.how div{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;position:relative}
+.how .n{font:500 .7rem var(--mono);color:var(--coral);letter-spacing:.1em}
+.how h3{font-size:1.35rem;margin:8px 0 6px;font-weight:700}
+.how p{margin:0 0 30px;color:var(--ink2);font-size:.9rem}
+.how .c{position:absolute;left:20px;bottom:16px;font:400 .74rem var(--mono);color:var(--muted)}
+.how a{position:absolute;right:20px;bottom:14px;font:600 .84rem var(--head)}
+@media(max-width:900px){.how{grid-template-columns:1fr}}
+.xhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 30px;margin:54px 0 16px}
+.xhead h3{font-size:1.9rem}.xhead p{color:var(--ink2);max-width:56ch;font-size:.95rem;margin:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabb{padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;font:600 .84rem/1 var(--head);color:var(--ink)}
+.tabb[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.explorer{display:grid;grid-template-columns:minmax(0,1fr) 320px;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:18px}
+.canvas{overflow:auto;background-color:#F3F6FB;background-image:radial-gradient(#CCD6E3 1px,transparent 1.2px);background-size:20px 20px;min-height:440px;max-height:640px;border-right:1px solid var(--line)}
+.canvas svg{display:block}
+.node{cursor:pointer} .node rect.box{fill:#fff;stroke:#C5D1E0;stroke-width:1.2;transition:stroke .2s,fill .2s}
+.node:hover rect.box,.node.sel rect.box{stroke:var(--navy);stroke-width:2}
+.node.run rect.box{stroke:var(--coral);stroke-width:2.5;fill:#FFF4F1}
+.node.dim{opacity:.35}
+.node text{fill:var(--ink);font:600 11.5px var(--sans)} .node text.ty{fill:var(--muted);font:400 9.5px var(--mono)} .node .gl{font:600 9px var(--mono)}
+.edge{fill:none;stroke:#9DAEC4;stroke-width:1.4;opacity:.75} .edge.run{stroke:var(--coral);opacity:1;stroke-width:2.2}
+.side{display:flex;flex-direction:column;min-width:0}
+.side .ctrl{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.side label{font:500 .7rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.side .r{display:flex;gap:8px}.side .r .btn{padding:10px 14px;font-size:.85rem}
+.log{list-style:none;margin:0;padding:10px 0;flex:1;overflow:auto;background:var(--navy);color:#DCE6F2;font:400 .78rem/1.45 var(--mono);min-height:200px;max-height:460px}
+.log li{display:grid;grid-template-columns:14px 1fr;gap:8px;padding:3px 14px}
+.log li i{width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--coral)}
+.log li .k{color:#fff} .log li .v{color:#A9B8CC}
+.log .empty{display:block;color:#A9B8CC;padding:6px 14px}
+.inspect{padding:16px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);font-size:.9rem}
+.inspect .ey{font:500 .68rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--coral)}
+.inspect .nt{color:var(--ink2)}
+@media (max-width:900px){.explorer{grid-template-columns:1fr}.canvas{border-right:0;border-bottom:1px solid var(--line)}}
+.why{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:50px}
+.why div{padding-top:14px;border-top:3px solid var(--coral)}
+.why b{font:700 1.2rem/1.2 var(--head)} .why p{margin:8px 0 0;font-size:.92rem;color:var(--ink2)}
+@media(max-width:900px){.why{grid-template-columns:1fr}}
+footer{padding:40px 0 60px;border-top:1px solid var(--line);font-size:.88rem;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="#top"><i>م</i>Mutalba</a>
+  <div class="links"><a href="#file">File a claim</a><a href="#rules">How it decides</a><a href="#track">Track</a><a href="#policy">Policy</a><a href="#workflows">Workflows</a></div>
+  <span class="live" id="live"><i></i><span>connecting…</span></span></div></nav>
+<header class="hero" id="top"><div class="wrap g">
+  <div><span class="kick">OMNA Automation Studio · insurance</span>
+    <h1>Mutalba<span class="ar">مطالبة</span><br>a fair claim in <em>minutes</em>, not weeks</h1>
+    <p class="lead">A motor-claims desk built in n8n. The policy is checked first with plain rules. AI reads the damage photos and checks them against the customer's story. The repair is priced with Egyptian parts and garage rates, and fraud red flags are scored in the open. Small, clean claims are approved on the spot. Everything else reaches an adjuster with one-tap decisions, and the customer can follow every step.</p>
+    <div class="ctas"><a class="btn main" href="#file">File a demo claim</a><a class="btn" href="#rules">See how it decides</a></div></div>
+  <div class="flow" aria-label="Claim flow">
+    <div class="st"><i>01</i><div><b>Report</b><span>Phone form, up to 3 photos</span></div><em>customer</em></div>
+    <div class="st"><i>02</i><div><b>Check cover</b><span>Active policy? Cover type? Reported in time?</span></div><em>rules</em></div>
+    <div class="st"><i>03</i><div><b>Read the damage</b><span>Parts, severity, story match, photo authenticity</span></div><em>Gemini</em></div>
+    <div class="st"><i>04</i><div><b>Price it</b><span>Parts by car class + labour + paint − deductible</span></div><em>rules</em></div>
+    <div class="st"><i>05</i><div><b>Score red flags</b><span>Each flag adds points you can see</span></div><em>rules</em></div>
+    <div class="st"><i>06</i><div><b>Route</b><span>Fast track · adjuster · investigate · decline review</span></div><em>people decide</em></div>
+  </div>
+</div></header>
+
+<section id="file"><div class="wrap">
+  <div class="shead"><div><span class="kick">Mutalba 5 → 1 · the same engine real claims use</span><h2 style="margin-top:12px">File a demo claim</h2></div>
+    <p>Use one of the two demo policies. Upload real photos of a damaged car (yours, or any you are allowed to use). Demo claims are assessed live but never sent to a claims team, and photos are not stored.</p></div>
+  <div class="file">
+    <div class="panel">
+      <div class="f"><label>Demo policy</label><div class="seg">
+        <label><input type="radio" name="pol" value="NS-MTR-DEMO-C" checked><b>Comprehensive</b>Hyundai Tucson 2022 · deductible 2,000 EGP</label>
+        <label><input type="radio" name="pol" value="NS-MTR-DEMO-T"><b>Third party</b>Renault Logan 2018 · others' damage only</label></div></div>
+      <div class="f"><label for="date">Date of the incident</label><input type="date" id="date"></div>
+      <div class="f"><label for="loc">Where?</label><input type="text" id="loc" value="Abbas El Akkad St, Nasr City" maxlength="120"></div>
+      <div class="f"><label for="desc">What happened?</label><textarea id="desc" maxlength="800">I was stopped at a red light when a microbus hit the back of my car. The rear bumper is cracked and a tail light is broken.</textarea>
+        <div class="chips" id="chips"></div></div>
+      <div class="f"><label>Photos of the damage (up to 3)</label><div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose photos"><b>Drop photos or tap to choose</b><br><span class="small">Resized in your browser before upload</span><div class="thumbs" id="thumbs"></div></div>
+        <input type="file" id="photoIn" accept="image/*" multiple hidden></div>
+      <button class="btn main" id="go" type="button" disabled>Submit claim</button>
+      <div class="wait" id="wait"><i></i><span>Checking cover, reading the photos, pricing the repair…</span></div>
+      <p class="err" id="err" role="alert"></p>
+    </div>
+    <div class="claim empty" id="claim"><div class="in"><div><b style="font:700 1.2rem var(--head);color:var(--ink)">The claim file appears here</b><br>cover check · damage table · estimate · red flags · route</div></div></div>
+  </div>
+</div></section>
+
+<section id="rules"><div class="wrap">
+  <div class="shead"><div><span class="kick">Transparent by design</span><h2 style="margin-top:12px">How Mutalba decides</h2></div>
+    <p>The AI describes what it sees; the rules below decide where a claim goes. A high score never refuses a claim on its own: it sends the claim to a person.</p></div>
+  <div class="rules">
+    <div class="panel"><span class="kick">Red flags and their points</span>
+      <div class="rule"><b>+40</b><span>A photo does not look like a real photo (screenshot, drawing, stock image), or the same photo was used in another claim</span></div>
+      <div class="rule"><b>+30</b><span>Damage does not match the account (e.g. story says rear, damage is at the front), or no vehicle visible</span></div>
+      <div class="rule"><b>+25</b><span>Incident within 30 days of the policy starting, or photos show different vehicles</span></div>
+      <div class="rule"><b>+20</b><span>Two or more claims on this policy in 12 months, or photo authenticity doubtful</span></div>
+      <div class="rule"><b>+12</b><span>Damage only partly matches the account</span></div>
+      <div class="rule"><b>+10</b><span>Reported more than 7 days late (clause 7), or estimate above half the sum insured</span></div></div>
+    <div class="routes">
+      <div class="route" style="border-color:#BFE3CD"><span class="pill p-fast_track">fast_track</span><b style="display:block;margin-top:6px">Approved on the spot</b><p>Covered, priced, payable up to <b id="ftl">15,000</b> EGP, red-flag score under 15, reported within 7 days. Repair authorised at the best-rated approved garage for the car class.</p></div>
+      <div class="route"><span class="pill p-adjuster">adjuster</span><b style="display:block;margin-top:6px">An adjuster reviews</b><p>Covered, but larger, possible total loss (over 75% of sum insured, clause 9), or some flags.</p></div>
+      <div class="route" style="border-color:#F1D7A8"><span class="pill p-investigate">investigate</span><b style="display:block;margin-top:6px">A closer look</b><p>Red-flag score of <b id="frs">40</b> or more. The claims team sees every flag and decides.</p></div>
+      <div class="route" style="border-color:#F0C4BA"><span class="pill p-decline_review">decline_review</span><b style="display:block;margin-top:6px">Not covered as filed</b><p>Policy not active that day, or a third-party policy claiming own damage. An adjuster confirms and the customer gets the clause.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="track"><div class="wrap">
+  <div class="two">
+    <div><span class="kick">Mutalba 5 · customer tracking</span><h2 style="margin:12px 0 10px">Track a claim</h2>
+      <p style="color:var(--ink2);margin:0 0 14px">Every claim gets a private tracking code. Customers see the status, estimate, garage and every step.</p>
+      <div style="display:flex;gap:8px"><input type="text" id="tin" placeholder="CL-261206-XXXX.TOKEN"><button class="btn" id="tbtn" type="button">Track</button></div>
+      <p class="err" id="terr" role="alert"></p><div id="tout"></div></div>
+    <div><span class="kick">Live from the Google Sheet</span><h2 style="margin:12px 0 14px">Claims board</h2>
+      <div class="totals" id="totals"></div>
+      <table class="board"><thead><tr><th>Claim</th><th>Route</th><th class="hm">Status</th><th class="r">Estimate</th><th class="r hm">Flags</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="small">Loading…</td></tr></tbody></table></div>
+  </div>
+</div></section>
+
+<section id="policy"><div class="wrap">
+  <div class="shead"><div><span class="kick">Mutalba 5 · policy assistant</span><h2 style="margin-top:12px">What does my policy cover?</h2></div>
+    <p>The assistant may only use the policy wording below, and it cites the clauses it used. Arabic or English.</p></div>
+  <div class="two">
+    <div class="panel"><div class="chips" id="qchips"></div><textarea id="q" dir="auto" maxlength="500" placeholder="Is flood damage covered?" style="margin-top:10px"></textarea>
+      <p style="margin:12px 0 0"><button class="btn main" id="ask" type="button">Ask</button></p><p class="err" id="aerr" role="alert"></p><div class="answer" id="answer" dir="auto"></div></div>
+    <div class="panel"><span class="kick">Nile Shield motor policy (sample wording)</span><div class="clauses" id="clauses"></div></div>
+  </div>
+</div></section>
+
+<section id="workflows"><div class="wrap">
+  <div class="shead"><div><span class="kick">Six n8n workflows · 103 nodes</span><h2 style="margin-top:12px">How Mutalba runs</h2></div>
+    <p>One Google Sheet holds Policies, Claims, Events, Garages, Settings and Errors. Notices go by email and Telegram. No SMS.</p></div>
+  <div class="how">
+    <div><span class="n">MUTALBA 1</span><h3>Assessment engine</h3><p>Cover rules, Gemini photo assessment, the Egyptian price list, deductible and limits, red-flag scoring and routing.</p><span class="c">10 nodes · sub-workflow</span><a href="mutalba-1-claim-assessment-engine.json" download>JSON ↓</a></div>
+    <div><span class="n">MUTALBA 2</span><h3>Claim intake</h3><p>The customer's phone form with photos: files the claim, approves fast-track claims, emails the adjuster and the customer.</p><span class="c">18 nodes</span><a href="mutalba-2-claim-intake.json" download>JSON ↓</a></div>
+    <div><span class="n">MUTALBA 3</span><h3>Adjuster decisions</h3><p>Approve, ask for information or decline, each behind a confirm page; reasons are required and sent to the customer.</p><span class="c">18 nodes</span><a href="mutalba-3-adjuster-decisions.json" download>JSON ↓</a></div>
+    <div><span class="n">MUTALBA 4</span><h3>SLA &amp; KPIs</h3><p>The 08:10 queue with past-SLA claims in red, Sunday KPIs and the error log.</p><span class="c">18 nodes</span><a href="mutalba-4-sla-reports-errors.json" download>JSON ↓</a></div>
+    <div><span class="n">MUTALBA 5</span><h3>Website API</h3><p>Demo claims, tracking, the anonymous board and the policy assistant behind this page.</p><span class="c">33 nodes</span><a href="mutalba-5-website-live-api.json" download>JSON ↓</a></div>
+    <div><span class="n">MUTALBA 0</span><h3>Setup</h3><p>Run once: sample policies, demo policies, garages, a claims history, the wording and the price list.</p><span class="c">6 nodes</span><a href="mutalba-0-setup.json" download>JSON ↓</a></div>
+  </div>
+  <div class="xhead"><div><span class="kick">Watch a run</span><h3 style="margin-top:12px">The workflows, drawn from the n8n files</h3></div>
+    <p>Pick a workflow and a starting trigger, then press Play to light up the path a run takes. Click any node to read what it does.</p></div>
+  <div class="tabs" role="tablist" id="wfTabs"></div>
+  <div class="explorer"><div class="canvas" id="canvas"><p class="small" style="padding:20px">Loading the workflows…</p></div>
+    <div class="side"><div class="ctrl"><label for="startSel">Start from</label><select id="startSel"></select><div class="r"><button class="btn main" id="play" type="button">Play run</button><a class="btn" id="dl" href="#" download>Download JSON</a></div></div>
+      <ol class="log" id="log"><li class="empty">Press Play to follow a run.</li></ol><div class="inspect" id="inspect"></div></div></div>
+  <div class="why">
+    <div><b>Rules before AI</b><p>Whether a policy pays is a contract question, so plain rules answer it. The AI only describes the damage and the photos.</p></div>
+    <div><b>Flags you can read</b><p>Every point on the red-flag score has a sentence behind it. Adjusters see why a claim was routed, and customers are never refused by a number.</p></div>
+    <div><b>Fast for honest claims</b><p>A small, clean claim is approved before the customer leaves the roadside, with the garage and the amount on their phone.</p></div>
+  </div>
+</div></section>
+<footer><div class="wrap"><span>Mutalba · part of <a href="https://omnyaatef22.github.io/OMNA-Automation-Projects/">OMNA Automation Studio</a> · built with n8n by Omneya · fictional insurer, sample policies, indicative prices</span><span>Live features work while the OMNA n8n server is online.</span></div></footer>
+
+<script>
+const API = 'https://zesty-charting-overflow.ngrok-free.dev/webhook/';
+const H = { 'ngrok-skip-browser-warning': '1' };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const egp = n => Number(n || 0).toLocaleString('en') + ' EGP';
+const WORDING = [["1", "Who is covered", "The policyholder and any licensed driver aged 21 or over driving with the policyholder's permission."], ["2", "Third-party cover", "Both cover types pay for damage or injury the insured vehicle causes to other people and their property, up to the legal limits."], ["3", "Own damage (comprehensive only)", "Comprehensive policies also pay for accidental damage to the insured vehicle, fire, and theft, up to the sum insured, minus the deductible."], ["4", "Natural events", "Comprehensive policies cover flood, storm and falling objects. Earthquake is covered only if added as an extension."], ["5", "Glass", "Windshield and window glass are covered under comprehensive policies without the deductible, once per policy year."], ["6", "Exclusions", "Not covered: wear and tear, mechanical or electrical breakdown, tyres damaged by braking or punctures, driving without a valid licence, under the influence of alcohol or drugs, racing, or using the vehicle for hire unless declared."], ["7", "Reporting", "Report a claim within 7 days of the incident. Late reports may still be accepted but need review. Thefts and injuries must also be reported to the police."], ["8", "Repairs", "Repairs are done at an approved garage. Genuine parts are used for vehicles up to 5 years old; quality-equivalent parts may be used for older vehicles."], ["9", "Total loss", "If repair costs exceed 75% of the sum insured, the vehicle is treated as a total loss and the market value is paid, minus the deductible."], ["10", "Fraud", "Any claim found to be fraudulent is refused, and the policy may be cancelled."]];
+let online = null, REC = null;
+const rec = async () => { if (REC) return REC; try { REC = await fetch('recorded.json').then(r => r.json()); } catch { REC = {}; } return REC; };
+async function api(path, body, ms = 90000) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(API + path, body ? { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal } : { headers: H, signal: ctl.signal });
+    const txt = await r.text(); if (/^\s*</.test(txt)) throw new Error('offline'); return JSON.parse(txt); } finally { clearTimeout(t); }
+}
+const isNet = e => e.message === 'offline' || e.name === 'AbortError' || e instanceof TypeError;
+function setLive(on) { online = on; const l = $('#live'); l.className = 'live ' + (on ? 'on' : 'off'); l.querySelector('span').textContent = on ? 'n8n online · live' : 'n8n offline'; }
+const ROUTE = { fast_track: ['Approved', '#1E7A4F', 'fast track'], adjuster: ['With adjuster', '#22395A', 'review'], investigate: ['Closer look', '#C9821A', 'red flags'], decline_review: ['Not covered', '#A3402F', 'as filed'] };
+
+/* ---------- file a claim ---------- */
+$('#date').value = new Date(Date.now() - 864e5).toISOString().slice(0, 10); $('#date').max = new Date().toISOString().slice(0, 10);
+const STORIES = [['Rear-ended', 'I was stopped at a red light when a microbus hit the back of my car. The rear bumper is cracked and a tail light is broken.'],
+  ['Parking scrape', 'While parking in a mall garage I scraped the front bumper and fender against a concrete pillar.'], ['Hail / storm', 'A storm with hail hit while the car was parked outside; the hood and roof have dents.'],
+  ['Windshield', 'A stone from a truck on the ring road cracked my windshield.']];
+$('#chips').innerHTML = STORIES.map((s, i) => `<button class="chip" type="button" data-i="${i}">${esc(s[0])}</button>`).join('');
+$('#chips').querySelectorAll('.chip').forEach(c => c.onclick = () => { $('#desc').value = STORIES[c.dataset.i][1]; });
+let PHOTOS = [];
+const drop = $('#drop'), fin = $("#photoIn");
+drop.onclick = () => fin.click(); drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fin.click(); } };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); };
+fin.onchange = () => addFiles(fin.files);
+async function addFiles(list) {
+  $('#err').textContent = '';
+  for (const f of [...list].slice(0, 3 - PHOTOS.length)) {
+    if (!/^image\//.test(f.type)) continue;
+    const url = await new Promise(res => { const img = new Image(); img.onload = () => { const s = Math.min(1, 1280 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); res(c.toDataURL('image/jpeg', .85)); }; img.onerror = () => res(null); img.src = URL.createObjectURL(f); });
+    if (url) PHOTOS.push(url);
+  }
+  $('#thumbs').innerHTML = PHOTOS.map((u, i) => `<img src="${u}" alt="Damage photo ${i + 1}">`).join(''); $('#go').disabled = !PHOTOS.length;
+}
+function renderClaim(r) {
+  const [lab, color, sub] = ROUTE[r.route] || ['—', '#22395A', ''];
+  const flags = r.fraud_flags || [];
+  $('#claim').className = 'claim';
+  $('#claim').innerHTML = `<span class="tab">${esc(r.claim_id || 'CLAIM')}</span><div class="stamp" style="color:${color}">${esc(lab)}<small>${esc(sub)}</small></div><div class="in">
+   <h3>${esc(r.vehicle)} · ${esc(r.cover === 'comprehensive' ? 'Comprehensive' : 'Third party')}</h3>
+   <div class="meta">${esc(r.policy_no)} · incident ${esc(r.incident_date)}${r.late_days ? ' · reported after ' + r.late_days + ' days' : ''}</div>
+   ${r.cover_notes?.length ? `<div class="ai" style="background:#FBE7E3;color:var(--red)">${esc(r.cover_notes.join(' '))}</div>` : ''}
+   ${r.damage?.length ? `<div style="overflow-x:auto"><table class="dmg"><thead><tr><th>Part</th><th>Damage</th><th class="r">Parts</th><th class="r">Labour</th><th class="r">Paint</th><th class="r">Total</th></tr></thead><tbody>${r.damage.map(d => `<tr><td>${esc(d.part)}</td><td>${esc(d.damage)} · ${esc(d.action)}</td><td class="r">${d.parts_egp.toLocaleString('en')}</td><td class="r">${d.labour_egp.toLocaleString('en')}</td><td class="r">${d.paint_egp.toLocaleString('en')}</td><td class="r"><b>${d.total.toLocaleString('en')}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="small">No damage could be priced from the photos.</p>'}
+   <div class="sum"><div><small>Estimate</small><b>${egp(r.gross)}</b></div><div><small>Deductible</small><b>${egp(r.deductible)}</b></div><div class="pay"><small>Payable</small><b>${egp(r.payable)}</b></div></div>
+   ${r.total_loss ? '<div class="ai">⚠️ Repairs exceed 75% of the sum insured: possible total loss (clause 9).</div>' : ''}
+   <div class="ai"><b>What the AI saw:</b> story match <b>${esc(r.consistency)}</b>${r.consistency_note ? ' · ' + esc(r.consistency_note) : ''}<br>Photos: ${esc(r.photo_quality)} quality, ${esc(r.authenticity)}${r.ai_notes ? '<br>' + esc(r.ai_notes) : ''}</div>
+   <p style="margin:16px 0 4px;font:600 .9rem var(--head)">Red-flag score ${r.fraud_score}/100</p>
+   <ul class="flags">${flags.length ? flags.map(f => `<li><b>flag</b><span>${esc(f)}</span></li>`).join('') : '<li class="ok">✓ No red flags</li>'}</ul>
+   <div class="ticket">${r.route === 'fast_track' ? `<span>Repair authorised at <b>${esc(r.garage)}</b>.</span>` : `<span>${esc(r.route_text)}.</span>`}${r.track ? `<span>Tracking: <code>${esc(r.track)}</code></span><button class="btn" type="button" id="follow">Track it</button>` : ''}</div></div>`;
+  const fb = $('#follow'); if (fb) fb.onclick = () => { $('#tin').value = r.track; $('#track').scrollIntoView({ behavior: 'smooth' }); track(r.track); };
+}
+$('#go').onclick = async () => {
+  $('#err').textContent = ''; const desc = $('#desc').value.trim();
+  if (desc.length < 15) { $('#err').textContent = 'Please describe what happened in a sentence or two.'; return; }
+  const b = $('#go'); b.disabled = true; $('#wait').classList.add('show');
+  try { if (online === false) throw new Error('offline');
+    const r = await api('mutalba-demo-claim', { policy: document.querySelector('input[name=pol]:checked').value, incident_date: $('#date').value, location: $('#loc').value, description: desc,
+      photos: PHOTOS.map(u => ({ mime: 'image/jpeg', data: u.split(',')[1] })) }, 120000);
+    if (!r.ok) throw new Error(r.error || 'The claim could not be assessed.');
+    renderClaim(r); loadBoard();
+  } catch (e) { if (isNet(e)) { setLive(false); const R = await rec(); if (R.claim) { renderClaim(R.claim); $('#err').textContent = 'The n8n server is offline, so this is a recorded claim.'; } else $('#err').textContent = 'The claims engine runs on the OMNA n8n server, which is offline right now.'; } else $('#err').textContent = e.message; }
+  finally { b.disabled = !PHOTOS.length; $('#wait').classList.remove('show'); }
+};
+/* ---------- tracking & board ---------- */
+async function track(code) {
+  $('#terr').textContent = ''; if (!/^CL-[\w-]+\.\w+$/.test(code || '')) { $('#terr').textContent = 'A tracking code looks like CL-261206-ABCD.TOKEN'; return; }
+  history.replaceState(null, '', '#track=' + code); $('#tout').innerHTML = '<p class="small">Looking it up…</p>';
+  try { const r = await api('mutalba-track?t=' + encodeURIComponent(code), null, 25000); if (!r.ok) { $('#tout').innerHTML = ''; $('#terr').textContent = r.error; return; }
+    const c = r.claim; $('#tout').innerHTML = `<div class="panel" style="margin-top:14px"><span class="pill p-${esc(c.status)}">${esc(c.status.replace('_', ' '))}</span> <b style="font:700 1.1rem var(--head);margin-left:6px">${esc(c.id)}</b>
+      <div class="small" style="margin-top:6px">Incident ${esc(c.incident_date)} · estimate ${egp(c.estimate)} · payable ${egp(c.payable)}${c.garage ? ' · ' + esc(c.garage) : ''}</div>${c.decision_note ? `<p style="margin:8px 0 0">${esc(c.decision_note)}</p>` : ''}
+      <ol class="tl">${r.timeline.slice().reverse().map(e => `<li><time>${esc(e.time)}</time><b>${esc(e.event)}</b> · ${esc(e.detail)}</li>`).join('')}</ol></div>`;
+  } catch { setLive(false); $('#tout').innerHTML = ''; $('#terr').textContent = 'Tracking needs the OMNA n8n server, which is offline right now.'; }
+}
+$('#tbtn').onclick = () => track($('#tin').value.trim()); $('#tin').onkeydown = e => { if (e.key === 'Enter') track($('#tin').value.trim()); };
+function renderBoard(b) {
+  const t = b.totals; $('#ftl').textContent = Number(b.fast_track_limit).toLocaleString('en'); $('#frs').textContent = b.fraud_review_score;
+  $('#totals').innerHTML = `<div><small>Claims</small><b>${t.claims}</b></div><div><small>Fast track</small><b>${t.claims ? Math.round((t.by_route.fast_track || 0) / t.claims * 100) : 0}%</b></div><div><small>Approved</small><b>${Number(t.payable).toLocaleString('en')}</b><span class="small"> EGP</span></div>`;
+  $('#rows').innerHTML = b.recent.map(c => `<tr><td><b>${esc(c.id)}</b><br><span class="small">${esc(c.created_at)} · ${esc(c.source)}</span></td><td><span class="pill p-${esc(c.route)}">${esc(c.route)}</span></td><td class="hm"><span class="pill p-${esc(c.status)}">${esc(c.status.replace('_', ' '))}</span></td><td class="r">${Number(c.estimate).toLocaleString('en')}</td><td class="r hm">${c.fraud_score}</td></tr>`).join('') || '<tr><td colspan="5" class="small">No claims yet.</td></tr>';
+}
+async function loadBoard() {
+  try { const b = await api('mutalba-board', null, 25000); if (!b.ok) throw new Error('offline'); setLive(true); renderBoard(b); }
+  catch { setLive(false); const R = await rec(); if (R.board) renderBoard(R.board); else $('#rows').innerHTML = '<tr><td colspan="5" class="small">The board loads from the OMNA n8n server, which is offline right now.</td></tr>'; }
+}
+/* ---------- policy assistant ---------- */
+$('#clauses').innerHTML = WORDING.map(c => `<div class="clause" data-c="${esc(c[0])}"><b>${esc(c[0])} · ${esc(c[1])}</b><br>${esc(c[2])}</div>`).join('');
+const QS = ['Is flood damage covered?', 'الإزاز اتكسر، هل فيه تحمل؟', 'My son is 19. Can he drive the car?', 'هل التأمين بيغطي الكاوتش لو اتفرقع؟'];
+$('#qchips').innerHTML = QS.map((q, i) => `<button class="chip" type="button" data-i="${i}" ${/[؀-ۿ]/.test(q) ? 'style="font-family:var(--ar)"' : ''}>${esc(q)}</button>`).join('');
+$('#qchips').querySelectorAll('.chip').forEach(c => c.onclick = () => { $('#q').value = QS[c.dataset.i]; });
+$('#ask').onclick = async () => {
+  const q = $('#q').value.trim(); $('#aerr').textContent = ''; if (q.length < 4) { $('#aerr').textContent = 'Please write a question.'; return; }
+  const b = $('#ask'); b.disabled = true; b.textContent = 'Reading the wording…';
+  try { if (online === false) throw new Error('offline'); const r = await api('mutalba-ask', { question: q }, 60000); if (!r.ok) throw new Error(r.error); showAnswer(r); }
+  catch (e) { if (isNet(e)) { setLive(false); const R = await rec(); if (R.ask) { $('#q').value = R.ask.question; showAnswer(R.ask); $('#aerr').textContent = 'The n8n server is offline, so this is a recorded answer.'; } else $('#aerr').textContent = 'The assistant needs the OMNA n8n server, which is offline right now.'; } else $('#aerr').textContent = e.message; }
+  finally { b.disabled = false; b.textContent = 'Ask'; }
+};
+function showAnswer(r) {
+  $('#answer').innerHTML = esc(r.answer) + (r.covered ? `<br><span class="cov">${esc(r.covered)}</span>` : '') + (r.clauses?.length ? ` <span class="cov">clauses ${r.clauses.map(esc).join(', ')}</span>` : ''); $('#answer').className = 'answer show';
+  document.querySelectorAll('.clause').forEach(el => el.classList.toggle('hit', (r.clauses || []).includes(el.dataset.c)));
+}
+loadBoard().then(() => { const m = location.hash.match(/^#track=(.+)$/); if (m) { $('#tin').value = decodeURIComponent(m[1]); $('#track').scrollIntoView(); track(decodeURIComponent(m[1])); } });
+
+/* ---------- workflow explorer (same as the other OMNA project pages) ---------- */
+const KIND={formTrigger:"Form",webhook:"Webhook",scheduleTrigger:"Schedule",errorTrigger:"On error",manualTrigger:"Manual",executeWorkflowTrigger:"Called by workflow"};
+const CAT=t=>/Trigger$|^webhook$/.test(t)?"trigger":/^(if|switch|filter|splitInBatches|merge|wait)$/.test(t)?"logic":/googleSheets|googleDrive|dataTable/i.test(t)?"data":/^httpRequest$/.test(t)?"ai":/telegram|gmail|form$|respondToWebhook/i.test(t)?"msg":t==="executeWorkflow"?"sub":"code";
+const GLY={trigger:["#E8604C","T"],ai:["#22395A","AI"],code:["#7A8AA0","JS"],logic:["#C9821A","IF"],data:["#1E7A4F","DB"],msg:["#3A6EA5","@"],sub:["#22395A","↳"]};
+const prettyType=t=>KIND[t]||t.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
+const sleep=ms=>new Promise(r=>setTimeout(r,matchMedia("(prefers-reduced-motion: reduce)").matches?0:ms));
+function wrap2(s,max=19){const w=s.split(" ");const L=[""];for(const x of w){if((L.at(-1)+" "+x).trim().length>max&&L.at(-1))L.push(x);else L[L.length-1]=(L.at(-1)+" "+x).trim()}if(L.length>2){L.length=2;L[1]=L[1].slice(0,max-1)+"…"}return L}
+let WFS=[], cur=null, playing=false;
+const shortName=w=>w.name.replace(/^Mutalba \d · /,"");
+function draw(w){ cur=w; document.querySelectorAll("#wfTabs .tabb").forEach(t=>t.setAttribute("aria-selected",t.dataset.n===w.name));
+  const ns=w.nodes; const W=152,H=56,SX=1.15,SY=1.15,PAD=50;
+  const minX=Math.min(...ns.map(n=>n.x*SX)),minY=Math.min(...ns.map(n=>n.y*SY)); const pos={}; ns.forEach(n=>pos[n.n]={x:n.x*SX-minX+PAD,y:n.y*SY-minY+PAD});
+  const wd=Math.max(...Object.values(pos).map(q=>q.x))+W+PAD, ht=Math.max(...Object.values(pos).map(q=>q.y))+H+PAD;
+  let edges=""; w.edges.forEach(([s,t],i)=>{const a=pos[s],b=pos[t];if(!a||!b)return;let d;
+    const x1=a.x+W,y1=a.y+H/2,x2=b.x,y2=b.y+H/2; if(x2>x1+10){const c=Math.max(40,(x2-x1)/2);d=`M${x1},${y1} C${x1+c},${y1} ${x2-c},${y2} ${x2},${y2}`}else{const low=Math.max(a.y,b.y)+H+30;d=`M${x1},${y1} C${x1+50},${y1} ${x1+50},${low} ${x1},${low} L${x2},${low} C${x2-50},${low} ${x2-50},${y2} ${x2},${y2}`}
+    edges+=`<path class="edge" data-e="${i}" d="${d}"/>`});
+  const nodes=ns.map(n=>{const q=pos[n.n];const [col,gl]=GLY[CAT(n.t)];const L=wrap2(n.n);return `<g class="node" tabindex="0" role="button" aria-label="${esc(n.n)}" data-n="${esc(n.n)}" transform="translate(${q.x},${q.y})"><rect class="box" width="${W}" height="${H}" rx="10"/><rect x="9" y="${H/2-11}" width="22" height="22" rx="6" fill="${col}" opacity=".14"/><text class="gl" x="20" y="${H/2+3}" text-anchor="middle" fill="${col}">${gl}</text>${L.map((l,i)=>`<text x="38" y="${(L.length===1?24:18)+i*13}">${esc(l)}</text>`).join("")}<text class="ty" x="38" y="${H-9}">${esc(prettyType(n.t)).slice(0,24)}</text></g>`}).join("");
+  $("#canvas").innerHTML=`<svg width="${Math.round(wd*.78)}" height="${Math.round(ht*.78)}" viewBox="0 0 ${wd} ${ht}" role="img" aria-label="${esc(w.name)}">${edges}${nodes}</svg>`;
+  $("#canvas").querySelectorAll(".node").forEach(el=>{const f=()=>inspect(w,el.dataset.n,el);el.onclick=f;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
+  const starts=ns.filter(n=>CAT(n.t)==="trigger");
+  $("#startSel").innerHTML=starts.map(n=>`<option>${esc(n.n)}</option>`).join("");
+  $("#play").onclick=()=>play(w); const dl=$("#dl"); dl.href=w.file; dl.setAttribute("download",w.file);
+  $("#log").innerHTML=`<li class="empty">Press Play to follow a run.</li>`;
+  $("#inspect").innerHTML=`<b>${esc(w.name)}</b><span class="nt">${ns.length} nodes · ${w.active?"published":"run once by hand"} in n8n. Click a node to read about it.</span>`;
+}
+function describe(n){ const bits=[]; const k=prettyType(n.t); if(n.d) bits.push(n.d.slice(0,180)); if(n.form) bits.push("Form: "+(n.form.title||"")+" · "+n.form.fields.length+" fields"); if(n.hook) bits.push(n.hook.method+" /webhook/"+n.hook.path); return {k,txt:bits.join(" · ")} }
+function inspect(w,name,el){ const n=w.nodes.find(x=>x.n===name); document.querySelectorAll(".node.sel").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); const {k,txt}=describe(n);
+  const ins=w.edges.filter(e=>e[1]===name).map(e=>e[0]), outs=w.edges.filter(e=>e[0]===name).map(e=>e[1]);
+  $("#inspect").innerHTML=`<span class="ey">${esc(k)}</span><b>${esc(n.n)}</b>${txt?`<span class="nt">${esc(txt)}</span>`:""}${ins.length?`<span class="nt"><b>From:</b> ${ins.map(esc).join(", ")}</span>`:""}${outs.length?`<span class="nt"><b>To:</b> ${outs.map(esc).join(", ")}</span>`:""}`; }
+async function play(w){ if(playing) return; playing=true; $("#play").disabled=true;
+  const start=$("#startSel").value; const svg=$("#canvas svg"); svg.querySelectorAll(".node").forEach(g=>g.classList.add("dim")); svg.querySelectorAll(".edge").forEach(e=>e.classList.remove("run"));
+  $("#log").innerHTML=""; const seen=new Set([start]); let frontier=[start]; let stepN=0;
+  while(frontier.length&&stepN<60){ const next=[];
+    for(const name of frontier){ const g=svg.querySelector(`.node[data-n="${CSS.escape(name)}"]`); if(g){g.classList.remove("dim");g.classList.add("run");g.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})}
+      const n=w.nodes.find(x=>x.n===name); const {k,txt}=describe(n); const li=document.createElement("li"); li.innerHTML=`<i></i><div><span class="k">${esc(name)}</span> <span class="v">· ${esc(txt||k)}</span></div>`; $("#log").appendChild(li); $("#log").scrollTop=1e6; stepN++;
+      w.edges.forEach((e,i)=>{ if(e[0]===name){ svg.querySelector(`.edge[data-e="${i}"]`)?.classList.add("run"); if(!seen.has(e[1])){seen.add(e[1]);next.push(e[1])} } });
+      await sleep(260); }
+    frontier=next; }
+  const li=document.createElement("li"); li.innerHTML=`<i style="background:#2FBF71"></i><div><span class="k">Done</span> <span class="v">· ${stepN} nodes on this path</span></div>`; $("#log").appendChild(li);
+  playing=false; $("#play").disabled=false; }
+fetch("mutalba.json").then(r=>r.json()).then(d=>{ WFS=d.projects["Mutalba · Motor Claims"]||[];
+  $("#wfTabs").innerHTML=WFS.map(w=>`<button class="tabb" role="tab" type="button" data-n="${esc(w.name)}">${esc(shortName(w))}</button>`).join("");
+  $("#wfTabs").querySelectorAll(".tabb").forEach(t=>t.onclick=()=>draw(WFS.find(w=>w.name===t.dataset.n)));
+  draw(WFS.find(w=>/Engine/.test(w.name))||WFS[0]);
+}).catch(()=>{ $("#canvas").innerHTML='<p class="small" style="padding:20px">The workflow drawings could not be loaded.</p>'; });
+</script>
+</body>
+</html>
