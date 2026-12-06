@@ -336,7 +336,7 @@ $('#go').onclick = async () => {
       photos: PHOTOS.map(u => ({ mime: 'image/jpeg', data: u.split(',')[1] })) }, 120000);
     if (!r.ok) throw new Error(r.error || 'The claim could not be assessed.');
     renderClaim(r); loadBoard();
-  } catch (e) { if (isNet(e)) { setLive(false); const R = await rec(); if (R.claim) { renderClaim(R.claim); $('#err').textContent = 'The n8n server is offline, so this is a recorded claim.'; } else $('#err').textContent = 'The claims engine runs on the OMNA n8n server, which is offline right now.'; } else $('#err').textContent = e.message; }
+  } catch (e) { if (isNet(e)) { setLive(false); const R = await rec(); if (R.claim) { renderClaim(R.claim); $('#err').textContent = 'The n8n server is offline, so this is a recorded test claim (sent with a drawn photo on purpose).'; } else $('#err').textContent = 'The claims engine runs on the OMNA n8n server, which is offline right now.'; } else $('#err').textContent = e.message; }
   finally { b.disabled = !PHOTOS.length; $('#wait').classList.remove('show'); }
 };
 /* ---------- tracking & board ---------- */
